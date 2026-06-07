@@ -23,6 +23,7 @@ import MapButton from "@/components/MapButton";
 import NoteWindow from "../components/NoteWindow";
 import styles from "./page.module.css";
 import { cards as baseCards, findCardByAnyTitle } from "@/data/cards";
+import { getCardInfo } from "@/data/cardInfo";
 
 type LogEntry = {
   id: string;
@@ -43,15 +44,6 @@ export default function PlayPage() {
 
   // ブラウザの戻るボタン無効化
   usePreventBack();
-
-  const cardInfo: { [key: string]: { overview: string; details: string } } = {
-    "Mario Kart: Bowser's Challenge": {
-      overview:
-        "Race your way to victory!\nIconic Mario Kart courses have been brought to life\nwith cutting-edge technology.\nChallenge enemies with shells!\nAim for the finish line with Mario and Peach!\nThe world's first interactive Mario Kart theme park ride will leave you with a rush of adrenaline!",
-      details:
-        "Attraction Features: Full of Thrills and Screams\nHeight Requirement: At least 122 cm\nWhen accompanied by a supervising companion: Guest must be 107 cm or taller\nTime Requirement: About 5 minutes\nCapacity: 4 people (2 rows of 2)\nAttraction Requirements: Safety Bar, Seat Width Check\nService/Support: Wigs OK, Has Single Rider Line, Child Switch Available, Wheelchair Accessible\nAverage Wait Time (August 2024): Weekdays 118 minutes / Weekends 106 minutes",
-    },
-  };
 
   // Initial card pool (39 cards) — English titles + legacy Japanese titles for compatibility
   const initialCards: PlayPageCard[] = useMemo(
@@ -194,6 +186,7 @@ export default function PlayPage() {
     () => cards[selectedIndex] ?? null,
     [cards, selectedIndex]
   );
+  const currentCardInfo = getCardInfo(currentCard?.title);
 
   // 必要な「行きたい」カード枚数を計算
   const requiredWantCards = Math.ceil(minStops / 2);
@@ -580,13 +573,13 @@ export default function PlayPage() {
                 <div className={styles.infoSection}>
                   <h3 className={styles.infoTitle}>Overview</h3>
                   <div className={styles.infoContent} style={{ textAlign: 'left', whiteSpace: 'pre-line' }}>
-                    {cardInfo[currentCard.title]?.overview || "No overview available."}
+                    {currentCardInfo?.overview || "No overview available."}
                   </div>
                 </div>
                 <div className={styles.infoSection}>
                   <h3 className={styles.infoTitle}>Details</h3>
                   <div className={styles.infoContent} style={{ whiteSpace: 'pre-line', textAlign: 'left' }}>
-                    {cardInfo[currentCard.title]?.details || "No details available."}
+                    {currentCardInfo?.details || "No details available."}
                   </div>
                 </div>
               </div>

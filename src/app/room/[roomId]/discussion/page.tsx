@@ -8,6 +8,7 @@ import MapButton from "@/components/MapButton";
 import NoteWindow from "../components/NoteWindow";
 import styles from "../play/page.module.css";
 import { cards as allCards } from "@/data/cards";
+import { getCardInfo } from "@/data/cardInfo";
 import { doc, onSnapshot } from "firebase/firestore";
 import { db } from "../../../../../lib/firebase";
 
@@ -65,17 +66,6 @@ export default function DiscussionPage() {
     return () => unsub();
   }, [roomId]);
 
-  // Card overview/details are intentionally omitted here to keep the UI fully English.
-  // (The previous Japanese dataset was removed.)
-  const cardInfo: Record<string, { overview: string; details: string }> = {
-    "Mario Kart: Bowser's Challenge": {
-      overview:
-        "Race your way to victory!\nIconic Mario Kart courses have been brought to life\nwith cutting-edge technology.\nChallenge enemies with shells!\nAim for the finish line with Mario and Peach!\nThe world's first interactive Mario Kart theme park ride will leave you with a rush of adrenaline!",
-      details:
-        "Attraction Features: Full of Thrills and Screams\nHeight Requirement: At least 122 cm\nWhen accompanied by a supervising companion: Guest must be 107 cm or taller\nTime Requirement: About 5 minutes\nCapacity: 4 people (2 rows of 2)\nAttraction Requirements: Safety Bar, Seat Width Check\nService/Support: Wigs OK, Has Single Rider Line, Child Switch Available, Wheelchair Accessible\nAverage Wait Time (August 2024): Weekdays 118 minutes / Weekends 106 minutes",
-    },
-  };
-
   // 表示用カード一覧（全39枚）
   const [cards] = useState(allCards);
   const [selectedIndex, setSelectedIndex] = useState(0);
@@ -83,9 +73,10 @@ export default function DiscussionPage() {
   const [showAll, setShowAll] = useState(false);
   const [cardPreview, setCardPreview] = useState<typeof allCards[number] | null>(null);
   const [indexBeforeModal, setIndexBeforeModal] = useState<number>(0); // モーダルを開く前のインデックスを記憶
+  const currentCardInfo = getCardInfo(currentCard?.title);
 
-  const overviewText = cardInfo[currentCard?.title ?? ""]?.overview || "No overview available.";
-  const detailsText = cardInfo[currentCard?.title ?? ""]?.details || "No details available.";
+  const overviewText = currentCardInfo?.overview || "No overview available.";
+  const detailsText = currentCardInfo?.details || "No details available.";
 
   // 画面の高さに合わせて全UIを縮小して収める（playと同様）
   const [scale, setScale] = useState(1);
