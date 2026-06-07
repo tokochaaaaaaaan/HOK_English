@@ -67,12 +67,18 @@ export default function MyCardsPage() {
 
   return (
     <div style={{ padding: 24, fontFamily: "sans-serif" }}>
-      <h1>自分のカード整理結果</h1>
-      {["行きたい","どちらでもいい","行きたくない"].map(cat => (
-        <div key={cat}>
-          <h2>{cat}</h2>
+      <h1>My card sorting result</h1>
+      {(
+        [
+          { key: "行きたい", label: "Like" },
+          { key: "どちらでもいい", label: "Neither" },
+          { key: "行きたくない", label: "Don't like" },
+        ] as const
+      ).map(({ key, label }) => (
+        <div key={key}>
+          <h2>{label}</h2>
           <div style={{ display:"flex", flexWrap:"wrap" }}>
-            {cardPositions?.[cat]?.map(src => (
+            {cardPositions?.[key]?.map((src) => (
               <img key={src} src={src} style={{ width:80, margin:4 }} />
             ))}
           </div>
@@ -97,12 +103,12 @@ export default function MyCardsPage() {
      onMouseDown={e => (e.currentTarget.style.transform = "scale(0.98)")}
      onMouseUp={e => (e.currentTarget.style.transform = "scale(1)")}
    >
-     OK（確定）
+     OK (Confirm)
     </button>
         ) : expectedCount != null ? (
-          <p>他の参加者を待っています… ({expectedCount}人)</p>
+          <p>Waiting for other participants... ({expectedCount})</p>
         ) : (
-          <p>準備中…</p>
+          <p>Preparing...</p>
         )}
     </div>
   );

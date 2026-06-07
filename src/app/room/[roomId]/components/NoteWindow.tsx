@@ -599,10 +599,10 @@ export default function NoteWindow({ currentPage }: NoteWindowProps) {
           if (isDiscussion) setMode("multi");
         }}
         className={styles.noteIcon}
-        aria-label="ノートを表示"
+        aria-label="Open notes"
       >
         <span className={styles.iconEmoji}>📝</span>
-        <span className={styles.iconText}>メモ</span>
+        <span className={styles.iconText}>Notes</span>
       </button>
 
       {/* ノートウィンドウ */}
@@ -629,9 +629,9 @@ export default function NoteWindow({ currentPage }: NoteWindowProps) {
               onMouseLeave={handleHeaderMouseLeave}
             >
               <div className={styles.noteTitleBlock}>
-                <h2 className={styles.noteTitle}>📝 メモ</h2>
+                <h2 className={styles.noteTitle}>📝 Notes</h2>
                 {mode === "multi" && editingUsers.length > 0 && (
-                  <div className={styles.editingInfo}>編集中: {editingUsers.join(" / ")}</div>
+                  <div className={styles.editingInfo}>Editing: {editingUsers.join(" / ")}</div>
                 )}
               </div>
               <button
@@ -651,7 +651,7 @@ export default function NoteWindow({ currentPage }: NoteWindowProps) {
                 }`}
                 onClick={() => setMode("solo")}
               >
-                1人用
+                Individual
               </button>
               <button
                 className={`${styles.tab} ${
@@ -659,9 +659,9 @@ export default function NoteWindow({ currentPage }: NoteWindowProps) {
                 } ${!canUseMulti ? styles.tabDisabled : ""}`}
                 onClick={() => canUseMulti && setMode("multi")}
                 disabled={!canUseMulti}
-                title={!canUseMulti ? "play3 / discussionでのみ使用可能" : ""}
+                title={!canUseMulti ? "Available only in play3 / discussion" : ""}
               >
-                全体用
+                Shared
               </button>
             </div>
 
@@ -670,21 +670,21 @@ export default function NoteWindow({ currentPage }: NoteWindowProps) {
               <button
                 onClick={() => applyFormat("bold")}
                 className={styles.toolBtn}
-                title="太字 (Ctrl+B)"
+                title="Bold (Ctrl/Cmd+B)"
               >
                 <strong>B</strong>
               </button>
               <button
                 onClick={() => applyFormat("italic")}
                 className={styles.toolBtn}
-                title="斜体 (Ctrl+I)"
+                title="Italic (Ctrl/Cmd+I)"
               >
                 <em>I</em>
               </button>
               <button
                 onClick={() => applyFormat("underline")}
                 className={styles.toolBtn}
-                title="下線 (Ctrl+U)"
+                title="Underline (Ctrl/Cmd+U)"
               >
                 <u>U</u>
               </button>
@@ -692,14 +692,14 @@ export default function NoteWindow({ currentPage }: NoteWindowProps) {
               <button
                 onClick={() => insertBullet("ul")}
                 className={styles.toolBtn}
-                title="箇条書き"
+                title="Bulleted list"
               >
                 ●
               </button>
               <button
                 onClick={() => insertBullet("ol")}
                 className={styles.toolBtn}
-                title="番号付きリスト"
+                title="Numbered list"
               >
                 1.
               </button>
@@ -707,14 +707,14 @@ export default function NoteWindow({ currentPage }: NoteWindowProps) {
               <button
                 onClick={() => applyFormat("outdent")}
                 className={styles.toolBtn}
-                title="インデント解除 (Shift+Tab)"
+                title="Outdent (Shift+Tab)"
               >
                 ◁
               </button>
               <button
                 onClick={() => applyFormat("indent")}
                 className={styles.toolBtn}
-                title="インデント (Tab)"
+                title="Indent (Tab)"
               >
                 ▷
               </button>
@@ -778,15 +778,15 @@ export default function NoteWindow({ currentPage }: NoteWindowProps) {
             <div className={styles.footer}>
               <span className={styles.modeInfo}>
                 {mode === "solo"
-                  ? "1人用（すべてのページで使用可能）"
-                  : `全体用（${isDiscussion ? "discussionの相談フェーズ" : "play3"}で使用可能）`}
+                  ? "Individual (available on all pages)"
+                  : `Shared (available in ${isDiscussion ? "the discussion phase" : "play3"})`}
               </span>
               <button
                 onClick={handleClose}
                 className={styles.saveBtn}
                 disabled={isSaving}
               >
-                {isSaving ? "保存中..." : "閉じる"}
+                {isSaving ? "Saving..." : "Close"}
               </button>
             </div>
 

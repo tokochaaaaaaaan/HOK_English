@@ -954,7 +954,7 @@ export default function Play3Page() {
         // 各カテゴリに該当する人がいるかチェック
         const hasPositive = arr.some((a) => a.veryWant || a.want);
         const hasNegative = arr.some((a) => a.veryDont || a.dont);
-        const allNeutral = arr.length > 0 && arr.every((a) => a.neutral);
+        const allNeither = arr.length > 0 && arr.every((a) => a.neutral);
         
         let status: "go" | "no" | "vs" | "neutral" = "neutral";
         
@@ -963,7 +963,7 @@ export default function Play3Page() {
           status = "vs";
         }
         // ルール2: 全員が「どちらでもいい」 → どちらでもいい
-        else if (allNeutral) {
+        else if (allNeither) {
           status = "neutral";
         }
         // ルール1: 誰かが「行きたくない」系で、他は「どちらでもいい」か「行きたくない」系のみ → 行かない
@@ -982,7 +982,7 @@ export default function Play3Page() {
         console.log(`[Play3] ${card.title} -> ${status}`, {
           hasPositive,
           hasNegative,
-          allNeutral,
+          allNeither,
           dataCount: arr.length,
           details: arr
         });
@@ -1075,7 +1075,7 @@ export default function Play3Page() {
                 console.log('[Play3] Avatar clicked:', { id: p.id, name: p.name });
                 setActiveUserInfo(p.id);
               }}
-              title={`${p.name} (${p.id}) ${isVotingActive ? (hasVoted ? "投票済み" : "未投票") : ""}`}
+              title={`${p.name} (${p.id}) ${isVotingActive ? (hasVoted ? "Voted" : "Not voted") : ""}`}
               style={{
                 width: 32,
                 height: 32,
@@ -1141,7 +1141,12 @@ export default function Play3Page() {
   const [uiLocked, setUiLocked] = useState(false);
   
   // 投票結果表示モーダル
-  const [voteResultModal, setVoteResultModal] = useState<{ cardId: string; cardName: string; message: string } | null>(null);
+  const [voteResultModal, setVoteResultModal] = useState<{
+    cardId: string;
+    cardName: string;
+    message: string;
+    status?: "go" | "no" | "vs";
+  } | null>(null);
   const [lastVoteResultTimestamp, setLastVoteResultTimestamp] = useState<number>(0);
   const [uiLockReason, setUiLockReason] = useState<null | "vote" | "migrate">(null);
 
@@ -1238,6 +1243,7 @@ export default function Play3Page() {
               cardId: data.voteResult.cardId,
               cardName: data.voteResult.cardName,
               message: data.voteResult.message,
+              status: data.voteResult.status,
             });
             // 投票結果が表示されたらカードモーダルを閉じる
             setCardModal(null);
@@ -1524,24 +1530,24 @@ export default function Play3Page() {
             }, { merge: true });
           });
 
-          // 投票結果メッセージ生成（後方互換）
+          // Vote result message (modal rendering remains backward-compatible)
           const cardInfo = getCard(cardId);
           const cardName = cardInfo?.title || cardId;
           let resultMessage: string;
           let resultMessageJSX: React.ReactNode;
           
           if (finalStatus === "go") {
-            resultMessage = `${cardName}は行くに移動しました！`;
+            resultMessage = `${cardName} moved to Go!`;
             resultMessageJSX = resultMessage;
           } else if (finalStatus === "no") {
-            resultMessage = `${cardName}は行かないに移動しました！`;
+            resultMessage = `${cardName} moved to No!`;
             resultMessageJSX = resultMessage;
           } else {
-            resultMessage = `投票が終了しました！コンフリクトが発生したため、${cardName}はVSに移動しました。もう一度議論を行い、投票を行いましょう。`;
+            resultMessage = `Voting finished! Due to a conflict, ${cardName} moved to VS. Let's discuss and vote again.`;
             resultMessageJSX = (
               <div style={{ lineHeight: 1.6 }}>
-                <div>投票が終了しました！</div>
-                <div>コンフリクトが発生したため、{cardName}はVSに移動しました。</div>
+                <div>Voting finished!</div>
+                <div>Due to a conflict, {cardName} moved to VS.</div>
                 <div style={{ 
                   borderTop: '2px solid #f59e0b', 
                   paddingTop: 8, 
@@ -1549,7 +1555,7 @@ export default function Play3Page() {
                   fontWeight: 600,
                   color: '#f59e0b'
                 }}>
-                  もう一度議論を行い、投票を行いましょう。
+                  Let's discuss and vote again.
                 </div>
               </div>
             );
@@ -1702,7 +1708,7 @@ export default function Play3Page() {
     
     if (!isActualParticipant) {
       alert(
-        "この端末のIDが部屋の参加者として認識されていません。\n右上の参加者名と一致する端末から投票してください。"
+        "This device ID isn't recognized as a participant in this room.\nPlease vote from the device that matches the participant name in the top-right."
       );
       return;
     }
@@ -1880,7 +1886,7 @@ export default function Play3Page() {
     } catch (error: any) {
       console.error("startVote transaction failed:", error);
       if (error.message?.includes("blocked")) {
-        alert("現在、別の投票が進行中です");
+        alert("Another vote is currently in progress.");
       }
       // 投票完了エラーメッセージを削除（再投票を許可）
       // 以前は: else if (error.message?.includes("completed")) { alert("この目的地は既に投票が完了しています"); }
@@ -1895,7 +1901,7 @@ export default function Play3Page() {
 
     if (!isActualParticipant) {
       alert(
-        "この端末のIDが部屋の参加者として認識されていません。\n右上の参加者名と一致する端末から投票してください。"
+        "This device ID isn't recognized as a participant in this room.\nPlease vote from the device that matches the participant name in the top-right."
       );
       return;
     }
@@ -1933,7 +1939,7 @@ export default function Play3Page() {
     );
   };
 
-  // Neutral 折りたたみ
+  // Neither section collapse state
   const [neutralOpen, setNeutralOpen] = useState(false);
 
   // エリア詳細表示
@@ -2056,7 +2062,7 @@ export default function Play3Page() {
                 minWidth: '280px',
               }}
             >
-              <div style={{ marginBottom: '3px', fontSize: '0.85rem', color: '#78350f' }}>📋 条件 <span style={{ fontWeight: 'bold', color: '#d97706' }}>（話し合いフェーズ 4/4）</span></div>
+              <div style={{ marginBottom: '3px', fontSize: '0.85rem', color: '#78350f' }}>📋 Conditions <span style={{ fontWeight: 'bold', color: '#d97706' }}>(Discussion phase 4/4)</span></div>
               <div
                 style={{
                   display: 'flex',
@@ -2066,7 +2072,7 @@ export default function Play3Page() {
                 }}
               >
                 <span>{(vsSorted.length === 0) ? '✅' : '⏳'}</span>
-                <span>・「VS」のカードを0枚にしましょう！</span>
+                <span>• Make the number of "VS" cards 0!</span>
               </div>
               <div
                 style={{
@@ -2077,12 +2083,12 @@ export default function Play3Page() {
                 }}
               >
                 <span>{(goSorted.length === minStops) ? '✅' : '⏳'}</span>
-                <span>・「行く」が{minStops}枚になるように決めよう！</span>
+                <span>• Decide so that "Go" has {minStops} cards!</span>
               </div>
               <div style={{ marginTop: '5px', paddingTop: '5px', borderTop: '1px solid #fbbf24', fontSize: '0.7rem' }}>
-                現在:
-                <span style={{ marginLeft: 4, color: (goSorted.length === minStops) ? '#065f46' : '#dc2626' }}>行く {goIds.length}枚</span>
-                <span style={{ marginLeft: 8, color: (vsSorted.length === 0) ? '#065f46' : '#dc2626' }}>/ VS {vsIds.length}枚</span>
+                Now:
+                <span style={{ marginLeft: 4, color: (goSorted.length === minStops) ? '#065f46' : '#dc2626' }}>Go {goIds.length} cards</span>
+                <span style={{ marginLeft: 8, color: (vsSorted.length === 0) ? '#065f46' : '#dc2626' }}>/ VS {vsIds.length} cards</span>
               </div>
             </div>
           </div>
@@ -2115,7 +2121,7 @@ export default function Play3Page() {
                 }}
                 style={{ cursor: 'pointer' }}
               >
-                <div className={styles.sectionTitleGo}>行く</div>
+                <div className={styles.sectionTitleGo}>Go</div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                   <div className={styles.sectionCountGo}>
                     {goSorted.length}
@@ -2176,7 +2182,7 @@ export default function Play3Page() {
               }}
               style={{ cursor: 'pointer' }}
             >
-              <div className={styles.sectionTitleNoGo}>行かない</div>
+              <div className={styles.sectionTitleNoGo}>No</div>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                 <div className={styles.sectionCountNoGo}>
                   {noSorted.length}
@@ -2239,7 +2245,7 @@ export default function Play3Page() {
                 }}
                 style={{ cursor: 'pointer' }}
               >
-                <div className={styles.sectionTitleVs}>議論中（VS）</div>
+                <div className={styles.sectionTitleVs}>VS (Discussing)</div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                   <div className={styles.sectionCountVs}>{vsSorted.length}</div>
                   <div className={styles.sectionCountVs} style={{ fontSize: '1.2rem' }}>^</div>
@@ -2314,7 +2320,7 @@ export default function Play3Page() {
                   setNeutralOpen(true);
                 }}
               >
-                <div className={styles.sectionTitleNeutral}>どちらでもいい</div>
+                <div className={styles.sectionTitleNeutral}>Neither</div>
                 <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
                   <div className={styles.sectionCountNeutral}>{neuSorted.length}</div>
                   <div style={{ transform: neutralOpen ? "rotate(180deg)" : "rotate(0deg)", fontSize: '1.2rem', color: '#4b5563' }}>
@@ -2367,10 +2373,10 @@ export default function Play3Page() {
               >
                 <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
                   <div style={{ fontSize: 24, fontWeight: 900, color: '#4b5563' }}>
-                    どちらでもいい
+                    Neither
                   </div>
                   <div style={{ fontSize: 20, fontWeight: 800, color: '#4b5563' }}>
-                    {neuSorted.length}枚
+                    {neuSorted.length} cards
                   </div>
                 </div>
                 <button
@@ -2541,12 +2547,12 @@ export default function Play3Page() {
                       {displayName}
                     </div>
                     <div style={{ color: "#374151", marginBottom: 10 }}>
-                      プラン名：<strong style={{ color: "#000000" }}>
+                      Plan: <strong style={{ color: "#000000" }}>
                         {displayPlanName}
                       </strong>
                     </div>
                     <div style={{ padding: 16, textAlign: "center", color: "#6b7280" }}>
-                      このユーザーのカード情報がまだ読み込まれていません
+                      This user's card information hasn't loaded yet.
                     </div>
                     <div style={{ textAlign: "center", marginTop: 12 }}>
                       <button
@@ -2561,7 +2567,7 @@ export default function Play3Page() {
                           cursor: "pointer",
                         }}
                       >
-                        閉じる
+                        Close
                       </button>
                     </div>
                   </div>
@@ -2600,11 +2606,11 @@ export default function Play3Page() {
             };
             
             const catOrder: Array<{ key: keyof typeof counts; label: string }> = [
-              { key: "veryWant", label: "特に行きたい" },
-              { key: "want", label: "行きたい" },
-              { key: "neutral", label: "どちらでも" },
-              { key: "dont", label: "行きたくない" },
-              { key: "veryDont", label: "特に行きたくない" },
+              { key: "veryWant", label: "Love it" },
+              { key: "want", label: "Like" },
+              { key: "neutral", label: "Neither" },
+              { key: "dont", label: "Don't like" },
+              { key: "veryDont", label: "Hate it" },
             ];
             
             // resultページと同じロジック: selectionsから直接カードリストを取得
@@ -2626,7 +2632,7 @@ export default function Play3Page() {
                       {displayName}
                     </div>
                     <div style={{ color: "#374151", marginBottom: 10 }}>
-                      プラン名：<strong style={{ color: "#000000" }}>
+                      Plan: <strong style={{ color: "#000000" }}>
                         {displayPlanName}
                       </strong>
                     </div>
@@ -2683,7 +2689,7 @@ export default function Play3Page() {
                           cursor: "pointer",
                         }}
                       >
-                        閉じる
+                        Close
                       </button>
                     </div>
                   </div>
@@ -2747,7 +2753,7 @@ export default function Play3Page() {
                               {catData?.label}
                             </div>
                             <div style={{ fontSize: 20, fontWeight: 800, color: colors.text }}>
-                              {list.length}枚
+                              {list.length} cards
                             </div>
                           </div>
                           <button
@@ -2776,7 +2782,7 @@ export default function Play3Page() {
                         >
                           {list.length === 0 ? (
                             <div style={{ textAlign: 'center', padding: 40, color: '#9ca3af', fontSize: 16 }}>
-                              カードがありません
+                              No cards.
                             </div>
                           ) : (
                             <div
@@ -2951,11 +2957,11 @@ export default function Play3Page() {
                     <div style={{ minWidth: 0 }}>
                       <div style={{ fontWeight: 900, color: "#111827", fontSize: 14, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
                         {info?.title}
-                        {isCardModalMinimized ? "（参照中）" : ""}
+                        {isCardModalMinimized ? " (viewing)" : ""}
                       </div>
                       {(activeVote?.phase === "voting" || activeVote?.phase === "finalizing") && (
                         <div style={{ fontSize: 12, color: "#6b7280", fontWeight: 700, marginTop: 2 }}>
-                          投票ウィンドウ
+                          Voting window
                         </div>
                       )}
                     </div>
@@ -2975,7 +2981,7 @@ export default function Play3Page() {
                         cursor: "pointer",
                       }}
                     >
-                      {isCardModalMinimized ? "元に戻す" : "小ウィンドウ化"}
+                      {isCardModalMinimized ? "Restore" : "Minimize"}
                     </button>
                     )}
                   </div>
@@ -3036,7 +3042,7 @@ export default function Play3Page() {
                                   transform: votedNo ? "translateY(1px)" : undefined,
                                 }}
                               >
-                                行かない
+                                No
                               </button>
                               <button
                                 disabled={hasVoted && !votedPending}
@@ -3049,7 +3055,7 @@ export default function Play3Page() {
                                   transform: votedPending ? "translateY(1px)" : undefined,
                                 }}
                               >
-                                保留
+                                Pending
                               </button>
                               <button
                                 disabled={hasVoted && !votedGo}
@@ -3061,7 +3067,7 @@ export default function Play3Page() {
                                   transform: votedGo ? "translateY(1px)" : undefined,
                                 }}
                               >
-                                行く
+                                Go
                               </button>
                             </div>
                           );
@@ -3113,7 +3119,7 @@ export default function Play3Page() {
                     </div>
                     <div style={{ flex: 1, minWidth: 0 }}>
                       <div style={{ fontWeight: 900, marginBottom: 8, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                        <span>各ユーザーの選択（1人フェーズ時点）</span>
+                        <span>Each user's selections (at the individual phase)</span>
                         {voteCompletedIds.has(cardModal.id) && (
                           <div style={{
                             background: '#f59e0b',
@@ -3166,7 +3172,7 @@ export default function Play3Page() {
                                   color: "#000000",
                                 }}
                               >
-                                プラン名：{u.planName}
+                                Plan: {u.planName}
                               </div>
                             </div>
                             <div
@@ -3179,7 +3185,7 @@ export default function Play3Page() {
                               }}
                             >
                               <div>
-                                カテゴリ：
+                                Category:
                                 <strong
                                   style={{
                                     color:
@@ -3193,11 +3199,11 @@ export default function Play3Page() {
                                 >
                                   {
                                     ({
-                                      veryWant: "特に行きたい",
-                                      want: "行きたい",
-                                      neutral: "どちらでも",
-                                      dont: "行きたくない",
-                                      veryDont: "特に行きたくない",
+                                      veryWant: "Love it",
+                                      want: "Like",
+                                      neutral: "Neither",
+                                      dont: "Don't like",
+                                      veryDont: "Hate it",
                                     } as Record<string, string>)[u.category] || "—"
                                   }
                                 </strong>
@@ -3219,7 +3225,7 @@ export default function Play3Page() {
                                         <span style={{ fontSize: 16 }}>{emoji}</span>
                                       )}
                                       <span>
-                                        {text && text.trim() ? text : "（なし）"}
+                                        {text && text.trim() ? text : "(none)"}
                                       </span>
                                     </>
                                   );
@@ -3373,7 +3379,7 @@ export default function Play3Page() {
                                   marginLeft: "auto",
                                 }}
                               >
-                                投票しましょう
+                                Please vote
                               </div>
                             )}
 
@@ -3443,7 +3449,7 @@ export default function Play3Page() {
                                       marginBottom: 8,
                                     }}
                                   >
-                                    前回は意見が分かれました。もう一度投票できます
+                                    Opinions were split last time. You can vote again.
                                   </div>
                                 )}
 
@@ -3457,7 +3463,7 @@ export default function Play3Page() {
                                         onClick={() => handleVoteClick("no")}
                                         style={noStyle}
                                       >
-                                        行かない
+                                        No
                                       </button>
                                     </div>
 
@@ -3468,7 +3474,7 @@ export default function Play3Page() {
                                         onClick={() => handleVoteClick("pending")}
                                         style={pendingStyle}
                                       >
-                                        保留
+                                        Pending
                                       </button>
                                     </div>
 
@@ -3479,7 +3485,7 @@ export default function Play3Page() {
                                         onClick={() => handleVoteClick("go")}
                                         style={goStyle}
                                       >
-                                        行く
+                                        Go
                                       </button>
                                     </div>
                                   </>
@@ -3498,7 +3504,7 @@ export default function Play3Page() {
                                       transition: "all .12s ease",
                                     }}
                                   >
-                                    議論開始
+                                    Start discussion
                                   </button>
                                 )}
                             </>
@@ -3570,7 +3576,7 @@ export default function Play3Page() {
 
                     const renderNameChips = (ids: string[], bg: string, color: string) => {
                       if (ids.length === 0) {
-                        return <span style={{ color: "#9ca3af", fontSize: 12 }}>なし</span>;
+                        return <span style={{ color: "#9ca3af", fontSize: 12 }}>None</span>;
                       }
                       return (
                         <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
@@ -3614,10 +3620,10 @@ export default function Play3Page() {
                       >
                         <div style={{ display: "flex", justifyContent: "space-between", gap: 12, alignItems: "baseline", flexWrap: "wrap" }}>
                           <div style={{ fontWeight: 900, color: "#111827" }}>
-                            投票状況 <span style={{ fontSize: 12, color: "#6b7280", fontWeight: 800 }}>({votedCount}/{totalParticipantsCount})</span>
+                            Voting status <span style={{ fontSize: 12, color: "#6b7280", fontWeight: 800 }}>({votedCount}/{totalParticipantsCount})</span>
                           </div>
                           <div style={{ fontSize: 12, color: "#6b7280", fontWeight: 800 }}>
-                            {activeVote?.phase === "finalizing" ? "集計中…" : "投票中"}
+                            {activeVote?.phase === "finalizing" ? "Tallying..." : "Voting"}
                           </div>
                         </div>
 
@@ -3631,7 +3637,7 @@ export default function Play3Page() {
                             }}
                           >
                             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                              <div style={{ fontWeight: 900, color: "#9d174d" }}>行く</div>
+                              <div style={{ fontWeight: 900, color: "#9d174d" }}>Go</div>
                               <div style={{ fontWeight: 900, color: "#9d174d" }}>{goCount}</div>
                             </div>
                             <div style={{ marginTop: 8 }}>{renderNameChips(goIdsNow, "#fce7f3", "#9d174d")}</div>
@@ -3646,7 +3652,7 @@ export default function Play3Page() {
                             }}
                           >
                             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                              <div style={{ fontWeight: 900, color: "#1e40af" }}>行かない</div>
+                              <div style={{ fontWeight: 900, color: "#1e40af" }}>No</div>
                               <div style={{ fontWeight: 900, color: "#1e40af" }}>{noCount}</div>
                             </div>
                             <div style={{ marginTop: 8 }}>{renderNameChips(noIdsNow, "#dbeafe", "#1e40af")}</div>
@@ -3661,7 +3667,7 @@ export default function Play3Page() {
                             }}
                           >
                             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                              <div style={{ fontWeight: 900, color: "#92400e" }}>保留</div>
+                              <div style={{ fontWeight: 900, color: "#92400e" }}>Pending</div>
                               <div style={{ fontWeight: 900, color: "#92400e" }}>{pendingCount}</div>
                             </div>
                             <div style={{ marginTop: 8 }}>{renderNameChips(pendingIdsNow, "#fef3c7", "#92400e")}</div>
@@ -3669,7 +3675,7 @@ export default function Play3Page() {
                         </div>
 
                         <div style={{ marginTop: 10, fontSize: 12, color: "#6b7280", fontWeight: 800 }}>
-                          未投票: {unvotedIds.length === 0 ? "なし" : unvotedIds.map((id) => participantMap.get(id)?.name || id).join("、")}
+                          Unvoted: {unvotedIds.length === 0 ? "None" : unvotedIds.map((id) => participantMap.get(id)?.name || id).join(", ")}
                         </div>
                       </div>
                     );
@@ -3702,24 +3708,24 @@ export default function Play3Page() {
           className={`${styles.endButton} ${canNormalEnd ? styles.endButtonEnabled : styles.endButtonDisabled}`}
           title={
             play3Ready[myUserId]
-              ? "既に終了ボタンを押しました。結果ページへお進みください。"
+              ? "You've already pressed Finish. Please proceed to the results page."
               : canNormalEnd
-              ? "クリックして終了し、結果ページに進む"
+              ? "Click to finish and go to results."
               : vsSorted.length > 0
-              ? `VSカードが${vsSorted.length}枚残っています。先に決定してください。`
-              : `「行く」カードが最低周遊数（${minStops}枚）に達していません。`
+              ? `${vsSorted.length} VS cards remain. Please decide them first.`
+              : `The number of "Go" cards hasn't reached the minimum (${minStops}).`
           }
         >
-          終了して結果を見る
+          Finish and view results
         </button>
       </div>
 
       {showEndConfirm && (
         <div className={styles.endConfirmOverlay}>
           <div className={styles.endConfirmModal}>
-            <h2 className={styles.endConfirmTitle}>確認</h2>
+            <h2 className={styles.endConfirmTitle}>Confirm</h2>
             <p className={styles.endConfirmMessage}>
-              終了して結果ページへ進みます。よろしいですか？
+              Finish and proceed to the results page. Continue?
             </p>
             <div className={styles.endConfirmButtons}>
               <button
@@ -3752,13 +3758,13 @@ export default function Play3Page() {
                 }}
                 className={styles.endConfirmYes}
               >
-                はい
+                Yes
               </button>
               <button
                 onClick={() => setShowEndConfirm(false)}
                 className={styles.endConfirmNo}
               >
-                いいえ
+                No
               </button>
             </div>
           </div>
@@ -3771,13 +3777,13 @@ export default function Play3Page() {
             <div className={styles.forceEndIcon} aria-hidden>
               ⚠️
             </div>
-            <div className={styles.forceEndTitle}>強制終了</div>
+            <div className={styles.forceEndTitle}>Force finish</div>
             <div className={styles.forceEndMessage}>
-              条件を満たしていない状態で
+              Proceed to the results page
               <br />
-              結果ページへ進みます。
+              without meeting the conditions.
               <br />
-              よろしいですか？
+              Continue?
             </div>
             <div className={styles.forceEndButtons}>
               <button
@@ -3804,13 +3810,13 @@ export default function Play3Page() {
                   router.push(`/room/${roomId}/result`);
                 }}
               >
-                はい
+                Yes
               </button>
               <button
                 className={styles.forceEndNo}
                 onClick={() => setShowForceEndConfirm(false)}
               >
-                いいえ
+                No
               </button>
             </div>
           </div>
@@ -3858,27 +3864,41 @@ export default function Play3Page() {
               }}
             >
               {(() => {
-                const msg = voteResultModal.message;
-                // VS移動メッセージの場合は改行と装飾を追加
-                if (msg.includes('コンフリクトが発生したため')) {
-                  const cardName = voteResultModal.cardName;
+                const msg = voteResultModal.message || "";
+                const cardName = voteResultModal.cardName;
+
+                const isConflictVs =
+                  voteResultModal.status === "vs" ||
+                  msg.includes("コンフリクトが発生したため") ||
+                  msg.toLowerCase().includes("conflict");
+
+                if (isConflictVs) {
                   return (
                     <div style={{ lineHeight: 1.8 }}>
-                      <div>投票が終了しました！</div>
-                      <div>コンフリクトが発生したため、{cardName}はVSに移動しました。</div>
-                      <div style={{ 
-                        borderTop: '3px solid #f59e0b', 
-                        paddingTop: 16, 
+                      <div>Voting finished!</div>
+                      <div>Due to a conflict, {cardName} moved to VS.</div>
+                      <div style={{
+                        borderTop: '3px solid #f59e0b',
+                        paddingTop: 16,
                         marginTop: 16,
                         fontWeight: 700,
                         color: '#f59e0b',
                         fontSize: 22
                       }}>
-                        もう一度議論を行い、投票を行いましょう。
+                        Let's discuss and vote again.
                       </div>
                     </div>
                   );
                 }
+
+                // Backward-compat: legacy Japanese strings stored in Firestore
+                if (msg.includes("は行くに移動しました")) {
+                  return msg.replace("は行くに移動しました！", " moved to Go!");
+                }
+                if (msg.includes("は行かないに移動しました")) {
+                  return msg.replace("は行かないに移動しました！", " moved to No!");
+                }
+
                 return msg;
               })()}
             </div>
@@ -3908,7 +3928,7 @@ export default function Play3Page() {
                 e.currentTarget.style.boxShadow = "0 4px 12px rgba(59, 130, 246, 0.4)";
               }}
             >
-              閉じる
+              Close
             </button>
           </div>
         </div>
@@ -3919,21 +3939,21 @@ export default function Play3Page() {
       {areaDetailModal.area && (() => {
         const areaConfig = {
           go: {
-            title: '行く',
+            title: 'Go',
             cards: goSorted,
             bgColor: '#fee2e2',
             borderColor: '#fca5a5',
             textColor: '#7f1d1d',
           },
           no: {
-            title: '行かない',
+            title: 'No',
             cards: noSorted,
             bgColor: '#1e3a8a',
             borderColor: '#334155',
             textColor: '#fff',
           },
           vs: {
-            title: '議論中（VS）',
+            title: 'VS (Discussing)',
             cards: vsSorted,
             bgColor: '#ffedd5',
             borderColor: '#fdba74',
@@ -3988,7 +4008,7 @@ export default function Play3Page() {
                     {config.title}
                   </div>
                   <div style={{ fontSize: 20, fontWeight: 800, color: config.textColor }}>
-                    {config.cards.length}枚
+                    {config.cards.length} cards
                   </div>
                 </div>
                 <button
@@ -4017,7 +4037,7 @@ export default function Play3Page() {
               >
                 {config.cards.length === 0 ? (
                   <div style={{ textAlign: 'center', padding: 40, color: '#9ca3af', fontSize: 16 }}>
-                    カードがありません
+                    No cards.
                   </div>
                 ) : (
                   <div
@@ -4151,7 +4171,7 @@ export default function Play3Page() {
                   e.currentTarget.style.backgroundColor = '#3b82f6';
                   e.currentTarget.style.transform = 'scale(1)';
                 }}
-                title="カードを回転"
+                title="Flip card"
               >
                 <svg 
                   viewBox="0 0 24 24" 
@@ -4195,7 +4215,7 @@ export default function Play3Page() {
                   e.currentTarget.style.backgroundColor = '#ef4444';
                   e.currentTarget.style.transform = 'scale(1)';
                 }}
-                title="閉じる"
+                title="Close"
               >
                 ✕
               </button>

@@ -6,7 +6,7 @@ import styles from "./layout.module.css";  // 追加
 
 export const metadata = {
   title: "Hang Out King",
-  description: "グループ旅行計画サポート",
+  description: "Group trip planning support",
 };
 
 export default function RootLayout({
@@ -15,7 +15,7 @@ export default function RootLayout({
   children: ReactNode;
 }) {
   return (
-    <html lang="ja">
+    <html lang="en">
       <body className={styles.body}>
         <UserProvider>
           <div className={styles.container}>

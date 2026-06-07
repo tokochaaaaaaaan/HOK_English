@@ -22,95 +22,70 @@ export default function RoomPage() {
   const [startPhase, setStartPhase] = useState<"solo" | "discussion">("solo");
   const hasNavigatedRef = useRef(false);
 
-  // ルーム情報のリアルタイム購読（ここで gameStarted も監視します）
-  useEffect(() => {
-    if (!roomId || typeof roomId !== 'string') return;
-    console.log('Setting up room subscription for roomId:', roomId);
-    const roomRef = doc(db, "rooms", roomId);
-    const unsub = onSnapshot(roomRef, (snap) => {
-      console.log('Room snapshot received, exists:', snap.exists());
-      if (!snap.exists()) {
-        console.log('Room does not exist');
-        return;
-      }
-      const data = snap.data();
-      console.log('Room data:', data);
-      setRoomData(data);
-    });
-    return () => unsub();
-  }, [roomId, router]);
-
-  // gameStarted を検知したら（ホスト/ゲスト問わず）secondに遷移
+  // Join room (ensure current user is in participants)
   useEffect(() => {
     if (!roomId || typeof roomId !== "string") return;
-    if (!roomData?.gameStarted) return;
-    if (hasNavigatedRef.current) return;
-
-    hasNavigatedRef.current = true;
-    router.push(`/room/${roomId}/second`);
-  }, [roomData, roomId, router]);
-
-  // 初回ロード時に自動参加
-  useEffect(() => {
-    if (!roomId || !userName || typeof roomId !== 'string') return;
-    console.log('Auto-joining room:', roomId, 'as user:', userName);
+    if (!userName) return;
     (async () => {
       try {
         const ref = doc(db, "rooms", roomId);
-        
-        // トランザクションを使用して安全に参加者を追加
         await runTransaction(db, async (transaction) => {
           const snap = await transaction.get(ref);
           if (!snap.exists()) {
-            console.log('Room does not exist');
-            alert("部屋が存在しません");
+            alert("Room not found.");
             router.push("/");
             return;
           }
-          
-          const data = snap.data();
+          const data = snap.data() as any;
           const parts = data.participants || {};
-          console.log('Current participants:', parts);
-          
-          if (!Object.values(parts).some((p: any) => {
-            // participants が { id: "name" } 形式か { id: { name, joinedAt } } 形式か判定
-            const val = typeof p === 'string' ? p : p?.name;
+          const alreadyJoined = Object.values(parts).some((p: any) => {
+            const val = typeof p === "string" ? p : p?.name;
             return val === userName;
-          })) {
-            console.log('User not in room, adding:', userName);
-            const userId = crypto.randomUUID();
-            const newParticipants = {
+          });
+          if (alreadyJoined) return;
+          const userId = crypto.randomUUID();
+          transaction.update(ref, {
+            participants: {
               ...parts,
               [userId]: {
                 name: userName,
                 joinedAt: Date.now(),
               },
-            };
-            console.log('New participants:', newParticipants);
-            transaction.update(ref, {
-              participants: newParticipants,
-            });
-            console.log('Successfully added user to room via transaction');
-          } else {
-            console.log('User already in room');
-          }
+            },
+          });
         });
       } catch (error) {
-        console.error('Error joining room:', error);
-        // エラーが発生した場合、少し待ってからリトライ
-        setTimeout(() => {
-          window.location.reload();
-        }, 1000);
+        console.error("Error joining room:", error);
+        setTimeout(() => window.location.reload(), 1000);
       }
     })();
   }, [roomId, userName, router]);
+
+  // Subscribe room data (also watch gameStarted)
+  useEffect(() => {
+    if (!roomId || typeof roomId !== "string") return;
+    const roomRef = doc(db, "rooms", roomId);
+    const unsub = onSnapshot(roomRef, (snap) => {
+      if (!snap.exists()) return;
+      const data = snap.data() as any;
+      setRoomData(data);
+      if (data.minStops !== undefined) setMinStops(data.minStops);
+      if (data.startPhase !== undefined) setStartPhase(data.startPhase);
+
+      if (data.gameStarted && !hasNavigatedRef.current) {
+        hasNavigatedRef.current = true;
+        router.push(`/room/${roomId}/second`);
+      }
+    });
+    return () => unsub();
+  }, [roomId, router]);
 
   // 「ゲーム開始」クリック時
   const handleStartGame = async () => {
     const parts = roomData?.participants || {};
     const cnt = Object.keys(parts).length;
     if (cnt < 2) {
-      alert("参加者がまだ揃っていません");
+      alert("Waiting for at least 2 participants.");
       return;
     }
     // Firestore にフラグを書き込む
@@ -134,7 +109,7 @@ export default function RoomPage() {
 
   return (
     <>
-      {/* 全画面左上の戻るボタン */}
+      {/* Back button (top-left) */}
       <button
         onClick={() => router.push('/')}
         style={{
@@ -152,7 +127,7 @@ export default function RoomPage() {
           boxShadow: "0 2px 6px rgba(0,0,0,0.15)",
         }}
       >
-        ← トップへ戻る
+        ← Back to Home
       </button>
 
       <div
@@ -170,11 +145,11 @@ export default function RoomPage() {
           fontFamily: "Arial, sans-serif",
         }}
       >
-        <h2 style={{ marginBottom: "8px" }}>ユーザ名: {userName}</h2>
-      <h3 style={{ marginBottom: "16px", color: "#555" }}>ルームID: {roomId}</h3>
+        <h2 style={{ marginBottom: "8px" }}>User: {userName}</h2>
+      <h3 style={{ marginBottom: "16px", color: "#555" }}>Room ID: {roomId}</h3>
 
       <div style={{ textAlign: "left", marginBottom: "24px" }}>
-        <strong>参加者（{participantCount}/4）</strong>
+        <strong>Participants ({participantCount}/4)</strong>
         <ul style={{ listStyle: "none", padding: 0, margin: "8px 0" }}>
           {Object.entries(roomData.participants || {})
             .map(([id, data]: [string, any]) => ({
@@ -194,7 +169,7 @@ export default function RoomPage() {
           {/* 周遊数入力 */}
           <div style={{ textAlign: "left", marginBottom: "16px" }}>
             <label style={{ display: "block", marginBottom: "4px", fontWeight: "bold" }}>
-              周遊数（最小訪問数）：
+              Minimum number of stops:
             </label>
             <input
               type="number"
@@ -216,7 +191,7 @@ export default function RoomPage() {
           {/* フェーズ選択 */}
           <div style={{ textAlign: "left", marginBottom: "24px" }}>
             <label style={{ display: "block", marginBottom: "4px", fontWeight: "bold" }}>
-              どのフェーズから始めますか？
+              Which phase do you want to start from?
             </label>
             <select
               value={startPhase}
@@ -231,8 +206,8 @@ export default function RoomPage() {
                 boxSizing: "border-box",
               }}
             >
-              <option value="solo">1人フェーズ（考えを整理する）</option>
-              <option value="discussion">話し合いフェーズ（議論から始める）</option>
+              <option value="solo">Individual phase (organize your thoughts)</option>
+              <option value="discussion">Discussion phase (start with a group discussion)</option>
             </select>
           </div>
 
@@ -250,7 +225,7 @@ export default function RoomPage() {
               cursor: "pointer",
             }}
           >
-            ゲーム開始
+            Start game
           </button>
         </>
       ) : (
@@ -266,9 +241,9 @@ export default function RoomPage() {
           lineHeight: 1.5,
           fontWeight: 700,
         }}>
-          📍 ホストが目的地の<br />最低周遊数を決めています
+          📍 The host is setting the<br />minimum number of stops
           <div style={{ marginTop: "8px", fontSize: "0.9rem", color: "#0f172a", fontWeight: 700 }}>
-            しばらくお待ちください...
+            Please wait...
           </div>
         </div>
       )}

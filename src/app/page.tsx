@@ -51,11 +51,11 @@ export default function HomePage() {
 
   const handleJoinRoom = () => {
     if (!userName.trim()) {
-      alert("名前を入力してください");
+      alert("Please enter your name.");
       return;
     }
     if (!selectedRoomId.trim()) {
-      alert("入室可能な部屋がありません");
+      alert("No joinable rooms available.");
       return;
     }
     router.push(`/room/${selectedRoomId.trim()}`);
@@ -68,34 +68,34 @@ export default function HomePage() {
 
         {/* 名前入力（共通） */}
         <div className={styles.row}>
-          <label className={styles.label}>名前：</label>
+          <label className={styles.label}>Name:</label>
           <input
             className={styles.input}
             type="text"
             value={userName}
             onChange={(e) => setUserName(e.target.value)}
-            placeholder="名前を入力"
+            placeholder="Enter your name"
           />
         </div>
 
         {/* ホストセクション：CreateRoomButtonを使う */}
         <div className={styles.section}>
-          <div className={styles.sectionLabel}>ホスト</div>
+          <div className={styles.sectionLabel}>Host</div>
           <CreateRoomButton />
         </div>
 
         {/* ゲストセクション */}
         <div className={styles.section} style={{ marginTop: "1.5rem" }}>
-          <div className={styles.sectionLabel}>ゲスト参加</div>
+          <div className={styles.sectionLabel}>Join as Guest</div>
           <div className={styles.row}>
-            <label className={styles.label}>部屋：</label>
+            <label className={styles.label}>Room:</label>
             <select
               className={styles.input}
               value={selectedRoomId}
               onChange={(e) => setSelectedRoomId(e.target.value)}
             >
               {recentRooms.length === 0 ? (
-                <option value="">ー</option>
+                <option value="">—</option>
               ) : (
                 recentRooms.map((room) => (
                   <option key={room.id} value={room.id}>
@@ -106,7 +106,7 @@ export default function HomePage() {
             </select>
           </div>
           <button className={styles.joinBtn} onClick={handleJoinRoom}>
-            参加する
+            Join
           </button>
         </div>
       </div>

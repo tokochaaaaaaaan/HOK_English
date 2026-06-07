@@ -619,8 +619,8 @@ export default function MatchResultPage() {
       <div className="min-h-screen bg-gradient-to-br from-blue-900 via-purple-900 to-pink-900 flex items-center justify-center">
         <div className="text-center text-white">
           <div className="text-6xl mb-4">🔄</div>
-          <div className="text-2xl font-bold mb-2">合致度を集計中...</div>
-          <div className="text-lg">参加者のデータを集計しています</div>
+          <div className="text-2xl font-bold mb-2">Calculating match scores...</div>
+          <div className="text-lg">Aggregating participant data</div>
         </div>
       </div>
     );
@@ -663,9 +663,9 @@ export default function MatchResultPage() {
               color: 'transparent',
               textShadow: '0 2px 8px rgba(0,0,0,0.25)'
             }}>
-              合致度の集計が完了！
+              Match score calculation complete!
             </div>
-            <div style={{ fontSize: '18px', opacity: 0.9 }}>結果を発表します...</div>
+            <div style={{ fontSize: '18px', opacity: 0.9 }}>Announcing the results...</div>
           </div>
         )}
 
@@ -680,7 +680,7 @@ export default function MatchResultPage() {
               backgroundClip: 'text',
               color: 'transparent'
             }}>
-              みんなの合致度は？
+              How well do you match?
             </div>
           </div>
         )}
@@ -698,7 +698,7 @@ export default function MatchResultPage() {
                         .slice()
                         .sort((a, b) => (a.otherUserName || '').localeCompare(b.otherUserName || '', 'ja'))
                     : [];
-                  const bestPlusNames = bestPlusPairs.map(x => x.otherUserName).filter(Boolean).join('・');
+                  const bestPlusNames = bestPlusPairs.map(x => x.otherUserName).filter(Boolean).join(', ');
 
                   const maxMinus = Math.max(0, ...p.pairs.map(x => x.minusCount || 0));
                   const worstMinusPairs = maxMinus > 0
@@ -707,7 +707,7 @@ export default function MatchResultPage() {
                         .slice()
                         .sort((a, b) => (a.otherUserName || '').localeCompare(b.otherUserName || '', 'ja'))
                     : [];
-                  const worstMinusNames = worstMinusPairs.map(x => x.otherUserName).filter(Boolean).join('・');
+                  const worstMinusNames = worstMinusPairs.map(x => x.otherUserName).filter(Boolean).join(', ');
 
                   return (
                     <div key={p.userId} style={{ position: 'relative', border: '2px solid rgba(0,0,0,0.15)', borderRadius: 20, padding: '16px 14px', background: '#fff', minHeight: 200 }}>
@@ -729,17 +729,17 @@ export default function MatchResultPage() {
                             lineHeight: 1,
                           }}
                         >
-                          詳細
+                          Details
                         </button>
                       </div>
 
                       {/* 合致数（＋）ボックス */}
                       <div style={{ border: '2px solid #000', borderRadius: 16, padding: '10px 12px', background: '#fff', marginBottom: 8 }}>
                         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                          <div style={{ fontSize: 13, fontWeight: 800, color: '#10b981' }}>合致数</div>
+                          <div style={{ fontSize: 13, fontWeight: 800, color: '#10b981' }}>Agreements</div>
                           <div style={{ width: 32, height: 32, borderRadius: '50%', border: '3px solid #10b981', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 16, fontWeight: 900, color: '#10b981' }}>＋</div>
                           <div style={{ fontSize: 13, fontWeight: 700, color: '#1f2937' }}>：</div>
-                          <div style={{ fontSize: 13, fontWeight: 700, color: '#1f2937', flex: 1 }}>{bestPlusNames || 'ユーザなし'}</div>
+                          <div style={{ fontSize: 13, fontWeight: 700, color: '#1f2937', flex: 1 }}>{bestPlusNames || 'None'}</div>
                           <div style={{ fontSize: 14, fontWeight: 900, color: '#10b981' }}>＋{maxPlus || 0}</div>
                         </div>
                       </div>
@@ -747,10 +747,10 @@ export default function MatchResultPage() {
                       {/* 合致数（－）ボックス */}
                       <div style={{ border: '2px solid #000', borderRadius: 16, padding: '10px 12px', background: '#fff' }}>
                         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                          <div style={{ fontSize: 13, fontWeight: 800, color: '#9333ea' }}>合致数</div>
+                          <div style={{ fontSize: 13, fontWeight: 800, color: '#9333ea' }}>Disagreements</div>
                           <div style={{ width: 32, height: 32, borderRadius: '50%', border: '3px solid #9333ea', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 16, fontWeight: 900, color: '#9333ea' }}>－</div>
                           <div style={{ fontSize: 13, fontWeight: 700, color: '#1f2937' }}>：</div>
-                          <div style={{ fontSize: 13, fontWeight: 700, color: '#1f2937', flex: 1 }}>{worstMinusNames || 'ユーザなし'}</div>
+                          <div style={{ fontSize: 13, fontWeight: 700, color: '#1f2937', flex: 1 }}>{worstMinusNames || 'None'}</div>
                           <div style={{ fontSize: 14, fontWeight: 900, color: '#9333ea' }}>－{maxMinus || 0}</div>
                         </div>
                       </div>
@@ -766,7 +766,7 @@ export default function MatchResultPage() {
                   onClick={() => router.push(`/room/${roomId}/play3`)}
                   style={{ padding: '12px 24px', borderRadius: 8, fontWeight: 800, fontSize: 16, border: 'none', cursor: 'pointer', backgroundColor: '#10b981', color: '#fff' }}
                 >
-                  確認を終了して議論フェーズへ進む
+                  Finish and go to the discussion phase
                 </button>
               </div>
             </div>
@@ -803,7 +803,7 @@ export default function MatchResultPage() {
           >
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginBottom: 12 }}>
               <div style={{ fontSize: 16, fontWeight: 900, color: '#111827' }}>
-                {detailModal.userName} と全員の比較
+                {detailModal.userName} vs everyone
               </div>
               <button
                 type="button"
@@ -820,7 +820,7 @@ export default function MatchResultPage() {
                   lineHeight: 1,
                 }}
               >
-                閉じる
+                Close
               </button>
             </div>
 
@@ -843,7 +843,7 @@ export default function MatchResultPage() {
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
                   {/* 他参加者と比較できるアイコン */}
                   <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-                    <div style={{ fontSize: 12, fontWeight: 900, color: '#111827' }}>比較する相手：</div>
+                    <div style={{ fontSize: 12, fontWeight: 900, color: '#111827' }}>Compare with:</div>
                     {pairsSorted.map((pair) => {
                       const active = String(pair.otherUserId) === String(detailSelectedOtherUserId);
                       const label = (pair.otherUserName || '?').trim();
@@ -893,7 +893,7 @@ export default function MatchResultPage() {
                       <div style={{ fontSize: 14, fontWeight: 900, color: '#9333ea' }}>－{selectedPair.minusCount}</div>
                     </div>
 
-                    <div style={{ fontSize: 12, fontWeight: 900, color: '#111827' }}>合致カード（＋）</div>
+                    <div style={{ fontSize: 12, fontWeight: 900, color: '#111827' }}>Agreed cards (+)</div>
                     {selectedPair.matchedIds && selectedPair.matchedIds.length > 0 ? (
                       <div style={{ overflowX: 'auto', paddingBottom: 4 }}>
                         <div style={{ display: 'flex', gap: 10, width: 'max-content' }}>
@@ -925,7 +925,7 @@ export default function MatchResultPage() {
                       <div style={{ fontSize: 12, color: '#111827', lineHeight: 1.45, opacity: 0.9 }}>—</div>
                     )}
 
-                    <div style={{ fontSize: 12, fontWeight: 900, color: '#111827' }}>不一致カード（－）</div>
+                    <div style={{ fontSize: 12, fontWeight: 900, color: '#111827' }}>Disagreed cards (−)</div>
                     {selectedPair.unmatchedIds && selectedPair.unmatchedIds.length > 0 ? (
                       <div style={{ overflowX: 'auto', paddingBottom: 4 }}>
                         <div style={{ display: 'flex', gap: 10, width: 'max-content' }}>

@@ -20,6 +20,7 @@ import MapButton from "@/components/MapButton";
 import NoteWindow from "../components/NoteWindow";
 import styles from "./page.module.css";
 import { cards as baseCards } from "@/data/cards";
+import { findIconByLabel, reasonIcons } from "@/utils/reasonIcons";
 
 // ============================================================
 // waiting/page.tsx – クリック移動＋理由モーダル＆確認ウィンドウ 完全版
@@ -56,11 +57,11 @@ type Categories = {
 };
 
 const CATEGORY_LABEL: Record<CategoryType, string> = {
-  veryWant: "特に行きたい",
-  want: "行きたい",
-  neutral: "どちらでも",
-  dont: "行きたくない",
-  veryDont: "特に行きたくない",
+  veryWant: "Love it",
+  want: "Like",
+  neutral: "Neither",
+  dont: "Don't like",
+  veryDont: "Hate it",
 };
 
 // カテゴリごとの色設定
@@ -105,21 +106,6 @@ const CAT_COLORS: Record<
   },
 };
 
-const reasonIcons = [
-  { key: "gourmet", src: "/emoji/gourmet.svg", emoji: "🍽️", text: "食", fullText: "食事" },
-  { key: "thrill", src: "/emoji/thrill.svg", emoji: "🎢", text: "激", fullText: "スリル" },
-  { key: "experience", src: "/emoji/experience.svg", emoji: "🏃", text: "体", fullText: "体験" },
-  { key: "shopping", src: "/emoji/shopping.svg", emoji: "🛍️", text: "買", fullText: "買い物" },
-  { key: "design", src: "/emoji/design.svg", emoji: "🏛️", text: "建築", fullText: "建築・デザイン" },
-  { key: "scenery", src: "/emoji/scenery.svg", emoji: "🌅", text: "景", fullText: "景色" },
-  { key: "time", src: "/emoji/time.svg", emoji: "⏰", text: "時", fullText: "時間" },
-  { key: "cost", src: "/emoji/cost.svg", emoji: "💰", text: "¥", fullText: "コスト" },
-  { key: "friends", src: "/emoji/friends.svg", emoji: "👥", text: "友", fullText: "友達と一緒に" },
-  { key: "family", src: "/emoji/family.svg", emoji: "👨‍👩‍👧‍👦", text: "家", fullText: "家族向け" },
-  { key: "relax", src: "/emoji/relax.svg", emoji: "🧘", text: "休", fullText: "リラックス" },
-  { key: "other", src: "/emoji/other.svg", emoji: "❗", text: "他", fullText: "その他" }
-];
-
 function sortByIdNumber(a: { id: string }, b: { id: string }) {
   const ai = parseInt(a.id.replace("card", ""), 10);
   const bi = parseInt(b.id.replace("card", ""), 10);
@@ -151,6 +137,10 @@ export default function WaitingPage() {
   const router = useRouter();
   const params = useParams();
   const { userName } = useUser();
+  const selectableReasonIcons = useMemo(
+    () => reasonIcons.filter((icon) => icon.key !== "photo"),
+    []
+  );
 
   const roomId = (params?.roomId as string) || "";
 
@@ -197,7 +187,10 @@ export default function WaitingPage() {
         const dat = snap.data();
         const pn = (dat as any).planname || (dat as any).planName || "";
         setPlanName(pn);
-        if ((dat as any).isReady) { setSelfReady(true); setInteractionLocked(true); }
+        if ((dat as any).isReady) {
+          setSelfReady(true);
+          setInteractionLocked(true);
+        }
         const cat = (dat?.categories || {}) as Partial<Categories>;
         
         // play2の保存形式（verywant/verydont）も考慮
@@ -238,7 +231,7 @@ export default function WaitingPage() {
             console.log(`Building ${k} card:`, { cardId, originalData: x, reason, fromReasons: rawData.reasons?.[cardId] });
             return {
               id: cardId,
-              title: fullCardInfo?.title || x.title || `カード${cardId.replace('card', '')}`,
+              title: fullCardInfo?.title || x.title || `Card ${cardId.replace('card', '')}`,
               src: fullCardInfo?.src || x.src || `/pngs/USJ_${cardId.replace('card', '')}_surface-1.png`,
               backSrc: fullCardInfo?.backSrc || x.backSrc || `/pngs/back/USJ_${cardId.replace('card', '')}_back-1.png`,
               reason: reason,
@@ -408,7 +401,7 @@ export default function WaitingPage() {
             const fullCardInfo = allCards.find(c => c.id === card.id);
             const baseCard = {
               id: card.id,
-              title: fullCardInfo?.title || card.title || `カード${card.id.replace('card', '')}`,
+              title: fullCardInfo?.title || card.title || `Card ${card.id.replace('card', '')}`,
               src: fullCardInfo?.src || card.src || `/pngs/USJ_${card.id.replace('card', '')}_surface-1.png`,
               backSrc: fullCardInfo?.backSrc || card.backSrc || `/pngs/back/USJ_${card.id.replace('card', '')}_back-1.png`,
             };
@@ -602,7 +595,7 @@ export default function WaitingPage() {
         // 移動先の現在の枚数を確認
         const currentCount = target === "veryWant" ? categories.veryWant.length : categories.veryDont.length;
         if (currentCount >= minStops) {
-          alert(`${target === "veryWant" ? "特に行きたい" : "特に行きたくない"}カードは最大${minStops}枚までです`);
+          alert(`${target === "veryWant" ? "Love it" : "Hate it"} is limited to ${minStops} cards.`);
           setPicked({ card: null, from: null });
           return;
         }
@@ -613,7 +606,7 @@ export default function WaitingPage() {
         // 上限チェック：特に行きたい・特に行きたくないはminStops枚まで
         const currentCount = target === "veryWant" ? categories.veryWant.length : categories.veryDont.length;
         if (currentCount >= minStops) {
-          alert(`${target === "veryWant" ? "特に行きたい" : "特に行きたくない"}カードは最大${minStops}枚までです`);
+          alert(`${target === "veryWant" ? "Love it" : "Hate it"} is limited to ${minStops} cards.`);
           setPicked({ card: null, from: null });
           return;
         }
@@ -679,8 +672,9 @@ export default function WaitingPage() {
           // コロンが含まれている場合、前半がアイコンのfullText、後半がカスタムテキスト
           const iconPart = existingReason.substring(0, colonIndex);
           const customPart = existingReason.substring(colonIndex + 1);
-          
-          const iconIndex = reasonIcons.findIndex(icon => icon.fullText === iconPart);
+
+          const icon = findIconByLabel(iconPart);
+          const iconIndex = icon ? selectableReasonIcons.findIndex(i => i.key === icon.key) : -1;
           if (iconIndex >= 0) {
             selectedIcon = iconIndex;
             customReason = customPart;
@@ -690,7 +684,8 @@ export default function WaitingPage() {
           }
         } else {
           // コロンがない場合、アイコンのfullTextと一致するかチェック
-          const iconIndex = reasonIcons.findIndex(icon => icon.fullText === existingReason);
+          const icon = findIconByLabel(existingReason);
+          const iconIndex = icon ? selectableReasonIcons.findIndex(i => i.key === icon.key) : -1;
           if (iconIndex >= 0) {
             selectedIcon = iconIndex;
             customReason = "";
@@ -728,7 +723,7 @@ export default function WaitingPage() {
       const fullCardInfo = allCards.find(c => c.id === card.id);
       const restoredCard = {
         id: card.id,
-        title: fullCardInfo?.title || card.title || `カード${card.id.replace('card', '')}`,
+        title: fullCardInfo?.title || card.title || `Card ${card.id.replace('card', '')}`,
         src: fullCardInfo?.src || card.src || `/pngs/USJ_${card.id.replace('card', '')}_surface-1.png`,
         backSrc: fullCardInfo?.backSrc || card.backSrc || `/pngs/back/USJ_${card.id.replace('card', '')}_back-1.png`,
         // 理由は除去（通常カテゴリに戻すため）
@@ -753,7 +748,7 @@ export default function WaitingPage() {
     // 理由の生成ロジック：selectedIcon か customReason のどちらかが必須（既にボタン無効化で防止済み）
     if (selectedIcon !== null) {
       // アイコンが選択されている場合
-      const iconText = reasonIcons[selectedIcon].fullText;
+      const iconText = selectableReasonIcons[selectedIcon].fullText;
       const customText = customReason.trim();
       
       if (customText) {
@@ -775,7 +770,7 @@ export default function WaitingPage() {
     const fullCardInfo = allCards.find(c => c.id === card.id);
     const updatedCard = {
       id: card.id,
-      title: fullCardInfo?.title || card.title || `カード${card.id.replace('card', '')}`,
+      title: fullCardInfo?.title || card.title || `Card ${card.id.replace('card', '')}`,
       src: fullCardInfo?.src || card.src || `/pngs/USJ_${card.id.replace('card', '')}_surface-1.png`,
       backSrc: fullCardInfo?.backSrc || card.backSrc || `/pngs/back/USJ_${card.id.replace('card', '')}_back-1.png`,
       reason: finalReason,
@@ -802,7 +797,7 @@ export default function WaitingPage() {
       // ただし、元々そのカテゴリにあったなら-1してから比較
       const adjustedCount = originalCategory === targetCategory ? currentCount - 1 : currentCount;
       if (adjustedCount >= minStops) {
-        alert(`${targetCategory === "veryWant" ? "特に行きたい" : "特に行きたくない"}カードは最大${minStops}枚までです`);
+        alert(`${targetCategory === "veryWant" ? "Love it" : "Hate it"} is limited to ${minStops} cards.`);
         setConfirmDialog({ isOpen: false, card: null, originalCategory: null, targetCategory: null });
         setPicked({ card: null, from: null });
         return;
@@ -813,7 +808,7 @@ export default function WaitingPage() {
     const fullCardInfo = allCards.find(c => c.id === card.id);
     const movedCard = {
       id: card.id,
-      title: fullCardInfo?.title || card.title || `カード${card.id.replace('card', '')}`,
+      title: fullCardInfo?.title || card.title || `Card ${card.id.replace('card', '')}`,
       src: fullCardInfo?.src || card.src || `/pngs/USJ_${card.id.replace('card', '')}_surface-1.png`,
       backSrc: fullCardInfo?.backSrc || card.backSrc || `/pngs/back/USJ_${card.id.replace('card', '')}_back-1.png`,
       // 理由は除去
@@ -875,26 +870,26 @@ export default function WaitingPage() {
       startPick(card, category);
     };
 
-    // 理由を解析してアイコンとテキストを分離
+    // Reason parsing (supports legacy Japanese labels via findIconByLabel)
     const reason = card.reason || "";
     let displayEmoji = "";
     let displayText = "";
-    
+
     if (reason && reason.trim()) {
-      const colonIndex = reason.indexOf(':');
+      const colonIndex = reason.indexOf(":");
       if (colonIndex !== -1) {
         const iconPart = reason.substring(0, colonIndex);
         const customPart = reason.substring(colonIndex + 1);
-        const reasonIcon = reasonIcons.find(icon => icon.fullText === iconPart);
-        
+        const reasonIcon = findIconByLabel(iconPart);
+
         if (reasonIcon) {
           displayEmoji = reasonIcon.emoji;
-          displayText = customPart;
+          displayText = customPart.trim() ? customPart : reasonIcon.fullText;
         } else {
           displayText = reason;
         }
       } else {
-        const reasonIcon = reasonIcons.find(icon => icon.fullText === reason);
+        const reasonIcon = findIconByLabel(reason);
         if (reasonIcon) {
           displayEmoji = reasonIcon.emoji;
           displayText = reasonIcon.fullText;
@@ -1033,11 +1028,11 @@ export default function WaitingPage() {
               borderRadius: 4,
             }}
           >
-            {cards.length}枚
+            {cards.length} cards
           </span>
           
           {isActiveDrop && (
-            <span style={{ fontSize: 12, color: color.active }}>配置可</span>
+            <span style={{ fontSize: 12, color: color.active }}>Drop here</span>
           )}
         </div>
 
@@ -1062,8 +1057,8 @@ export default function WaitingPage() {
                 onMouseEnter={() => { if (picked.card && !reasonModal.isOpen) setDropZone(category); }}
                 onMouseLeave={() => { if (picked.card && !reasonModal.isOpen) setDropZone(null); }}
                 onClick={(e) => { e.stopPropagation(); if (picked.card && !reasonModal.isOpen) attemptDropToCategory(category); }}
-                title={picked.card ? "ここに配置" : "カードを選ぶとここに配置できます"}
-                aria-label="配置可能プレースホルダ"
+                title={picked.card ? "Place here" : "Select a card to place it here"}
+                aria-label="Droppable placeholder"
                 style={{
                   borderRadius: 8,
                   padding: 8,
@@ -1078,7 +1073,7 @@ export default function WaitingPage() {
                   userSelect: "none",
                 }}
               >
-                配置可能
+                Drop here
               </div>
               
               {/* 全カード表示 - 6枚ずつ行を分ける */}
@@ -1111,7 +1106,7 @@ export default function WaitingPage() {
 
     // 1. 「特に行きたい」の下限チェック
     if (veryWantCount < requiredVeryWant) {
-      setWarningMessage(`特に行きたいカードが${requiredVeryWant - veryWantCount}枚足りません！\n特に行きたいに${requiredVeryWant}枚以上必要です。`);
+      setWarningMessage(`You need ${requiredVeryWant - veryWantCount} more card(s) in "Love it".\nAt least ${requiredVeryWant} card(s) are required.`);
       setShowWarning(true);
       setShowConfirmModal(false);
       return;
@@ -1119,7 +1114,7 @@ export default function WaitingPage() {
 
     // 2. 「特に行きたい」の上限チェック
     if (veryWantCount > minStops) {
-      setWarningMessage(`特に行きたいカードが${veryWantCount - minStops}枚多すぎます！\n特に行きたいは最大${minStops}枚までです。`);
+      setWarningMessage(`Too many cards in "Love it" (+${veryWantCount - minStops}).\nIt is limited to ${minStops} card(s).`);
       setShowWarning(true);
       setShowConfirmModal(false);
       return;
@@ -1127,7 +1122,7 @@ export default function WaitingPage() {
 
     // 3. 「特に行きたくない」の上限チェック
     if (veryDontCount > minStops) {
-      setWarningMessage(`特に行きたくないカードが${veryDontCount - minStops}枚多すぎます！\n特に行きたくないは最大${minStops}枚までです。`);
+      setWarningMessage(`Too many cards in "Hate it" (+${veryDontCount - minStops}).\nIt is limited to ${minStops} card(s).`);
       setShowWarning(true);
       setShowConfirmModal(false);
       return;
@@ -1205,7 +1200,7 @@ export default function WaitingPage() {
     }
   }, [roomId, userName, categories, planName, selfReady, isSaving, minStops]);
 
-  if (!isHydrated) return <div style={{ padding: 24 }}>読み込み中…</div>;
+  if (!isHydrated) return <div style={{ padding: 24 }}>Loading...</div>;
 
   // 進捗
   const matchReadyCount = Object.values(matchReadyData).filter(Boolean).length;
@@ -1251,7 +1246,7 @@ export default function WaitingPage() {
           >
             <div style={{ fontSize: '48px', marginBottom: '16px' }}>⚠️</div>
             <h2 style={{ marginBottom: '16px', fontSize: '1.5rem', color: '#dc2626' }}>
-              条件を満たしていません
+              Requirements not met
             </h2>
             <p style={{ marginBottom: '24px', fontSize: '1.1rem', lineHeight: '1.6', whiteSpace: 'pre-line' }}>
               {warningMessage}
@@ -1294,7 +1289,7 @@ export default function WaitingPage() {
           minWidth: '300px',
         }}
       >
-        <div style={{ marginBottom: '4px', fontSize: '0.9rem', color: '#78350f' }}>📋 条件 <span style={{ fontWeight: 'bold', color: '#d97706' }}>（1人フェーズ 3/4）</span></div>
+        <div style={{ marginBottom: '4px', fontSize: '0.9rem', color: '#78350f' }}>📋 Requirements <span style={{ fontWeight: 'bold', color: '#d97706' }}>(Individual phase 3/4)</span></div>
         <div
           style={{
             display: 'flex',
@@ -1304,7 +1299,7 @@ export default function WaitingPage() {
           }}
         >
           <span>{(veryWantCount >= Math.ceil(minStops / 2)) ? '✅' : '⏳'}</span>
-          <span>・特に行きたいに{Math.ceil(minStops / 2)}枚以上</span>
+          <span>• Love it: at least {Math.ceil(minStops / 2)} card(s)</span>
         </div>
         <div
           style={{
@@ -1315,28 +1310,28 @@ export default function WaitingPage() {
           }}
         >
           <span>{((veryWantCount <= minStops) && (veryDontCount <= minStops)) ? '✅' : '⚠️'}</span>
-          <span>・特に行きたい/行きたくないは各{minStops}枚まで</span>
+          <span>• Love it / Hate it: up to {minStops} card(s) each</span>
         </div>
         <div style={{ marginTop: '8px', paddingTop: '8px', borderTop: '1px solid #fbbf24', fontSize: '0.8rem' }}>
-          現在:
-          <span style={{ marginLeft: 4, color: (veryWantCount >= Math.ceil(minStops / 2)) ? '#065f46' : '#dc2626' }}>特に行きたい {veryWantCount}枚</span>
-          <span style={{ marginLeft: 8, color: (veryDontCount <= minStops) ? '#065f46' : '#dc2626' }}>/ 特に行きたくない {veryDontCount}枚</span>
+          Current:
+          <span style={{ marginLeft: 4, color: (veryWantCount >= Math.ceil(minStops / 2)) ? '#065f46' : '#dc2626' }}>Love it {veryWantCount}</span>
+          <span style={{ marginLeft: 8, color: (veryDontCount <= minStops) ? '#065f46' : '#dc2626' }}>/ Hate it {veryDontCount}</span>
         </div>
       </div>
 
       <div style={{ padding: 16 }}>
         {/* ヘッダー（前UIに近づけ） */}
         <div style={{ textAlign: "center", marginBottom: 20 }}>
-          <h1 style={{ fontSize: 36, fontWeight: 800, color: "#111827", margin: 0 }}>プラン調整</h1>
-          <div style={{ marginTop: 6, fontSize: 18, color: "#2563eb", fontWeight: 600 }}>ユーザー名：{userName}</div>
+          <h1 style={{ fontSize: 36, fontWeight: 800, color: "#111827", margin: 0 }}>Plan tuning</h1>
+          <div style={{ marginTop: 6, fontSize: 18, color: "#2563eb", fontWeight: 600 }}>User: {userName}</div>
           {/* プラン名 */}
           <div style={{ display: "flex", justifyContent: "center", alignItems: "center", gap: 8, marginTop: 12 }}>
-            <span style={{ fontSize: 16, color: "#374151", fontWeight: 600 }}>プラン名:</span>
+            <span style={{ fontSize: 16, color: "#374151", fontWeight: 600 }}>Plan name:</span>
             <input
               value={planName}
               onChange={(e) => setPlanName(e.target.value)}
               onBlur={() => setPendingSave(true)} // デバウンス保存
-              placeholder="プラン名を入力してください"
+              placeholder="Enter a plan name"
               style={{
                 fontSize: 18,
                 color: "#2563EB",
@@ -1367,25 +1362,25 @@ export default function WaitingPage() {
                 color: "#fff",
               }}
             >
-              {selfReady ? '準備完了済み' : (isSaving ? '保存中…' : '合致度を見る')}
+              {selfReady ? 'Ready' : (isSaving ? 'Saving…' : 'View match')}
             </button>
             {/* 進行状況 */}
             {!showConfirmModal && totalParticipants > 0 && selfReady && (
               <div style={{ marginTop: 6, fontSize: 13, color: matchReadyCount === totalParticipants && totalParticipants > 0 ? '#10B981' : '#6B7280' }}>
                 {matchReadyCount === totalParticipants && totalParticipants > 0
-                  ? '全員準備完了！まもなく合致度画面に移動します…'
-                  : `${matchReadyCount} / ${totalParticipants} 人が準備完了`}
+                  ? 'Everyone is ready! Moving to the match screen…'
+                  : `${matchReadyCount} / ${totalParticipants} ready`}
               </div>
             )}
             {!showConfirmModal && totalParticipants > 0 && !selfReady && (
               <div style={{ marginTop: 6, fontSize: 13, fontWeight: 'bold', color: '#6B7280' }}>
-                「合致度を見る」を押し、最終確認することで1人フェーズ終了！
+                Press “View match” and confirm to finish the individual phase.
               </div>
             )}
             {/* 理由未入力の注意（ボタンは押せる） */}
             {(!hasReasons && (veryWantCount + veryDontCount) > 0) && (
               <div style={{ marginTop: 6, fontSize: 12, color: '#b91c1c' }}>
-                特に系に理由未入力のカードがあります（後からでも編集できます）
+                Some “Love it” or “Hate it” cards have no reason yet (you can edit later).
               </div>
             )}
           </div>
@@ -1403,7 +1398,7 @@ export default function WaitingPage() {
             borderRadius: 8,
             marginBottom: 12,
           }}>
-            「{picked.card.title}」の移動先のエリアにカーソルを合わせ、<strong>エリア内をクリック</strong>してください
+            Hover the destination area for “{picked.card.title}”, then <strong>click inside the area</strong> to place it.
           </div>
         )}
 
@@ -1421,20 +1416,20 @@ export default function WaitingPage() {
       {confirmDialog.isOpen && (
         <div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,.45)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 1000 }}>
           <div style={{ width: 440, background: "#fff", borderRadius: 12, padding: 20, boxShadow: "0 12px 32px rgba(0,0,0,.28)" }}>
-            <h3 style={{ margin: "0 0 10px" }}>理由を消して移動しますか？</h3>
+            <h3 style={{ margin: "0 0 10px" }}>Move and clear the reason?</h3>
             <p style={{ margin: "0 0 14px", lineHeight: 1.6 }}>
-              「{confirmDialog.card?.title}」は「{confirmDialog.originalCategory && CATEGORY_LABEL[confirmDialog.originalCategory]}」で理由が設定されています。<br/>
-              「{confirmDialog.targetCategory && CATEGORY_LABEL[confirmDialog.targetCategory]}」へ移動すると、このカードの <strong>理由は消去</strong> されます。
+              “{confirmDialog.card?.title}” has a reason set in “{confirmDialog.originalCategory && CATEGORY_LABEL[confirmDialog.originalCategory]}”.<br/>
+              If you move it to “{confirmDialog.targetCategory && CATEGORY_LABEL[confirmDialog.targetCategory]}”, the reason will be <strong>cleared</strong>.
             </p>
             <div style={{ display: "flex", justifyContent: "flex-end", gap: 10 }}>
               <button
                 onClick={cancelConfirmDialog}
                 style={{ padding: "8px 14px", borderRadius: 8, border: "1px solid #D1D5DB", background: "#F3F4F6", cursor: "pointer" }}
-              >キャンセル</button>
+              >Cancel</button>
               <button
                 onClick={confirmDropWithoutReason}
                 style={{ padding: "8px 14px", borderRadius: 8, border: "none", background: "#2563EB", color: "#fff", cursor: "pointer" }}
-              >理由を消して移動</button>
+              >Move (clear reason)</button>
             </div>
           </div>
         </div>
@@ -1457,7 +1452,7 @@ export default function WaitingPage() {
           <div className={styles.reasonModal}>
             {/* ヘッダー */}
             <div className={styles.reasonModalTitle}>
-              このカードを選んだ理由を選択・入力してください
+              Select or enter why you chose this card
             </div>
 
             {/* メインコンテンツ */}
@@ -1584,14 +1579,14 @@ export default function WaitingPage() {
                   >
                     <path d="M21.5 2v6h-6M2.5 22v-6h6M2 11.5a10 10 0 0 1 18.8-4.3M22 12.5a10 10 0 0 1-18.8 4.2"/>
                   </svg>
-                  {reasonModal.flipped ? "表に戻す" : "裏返す"}
+                  {reasonModal.flipped ? "Show front" : "Show back"}
                 </button>
               </div>
 
               {/* 右側：アイコン選択 */}
               <div style={{ flex: 1 }}>
                 <div className={styles.iconGrid}>
-                  {reasonIcons.map((icon, index) => (
+                  {selectableReasonIcons.map((icon, index) => (
                     <div
                       key={index}
                       onClick={() => {
@@ -1621,8 +1616,8 @@ export default function WaitingPage() {
                   }
                   placeholder={
                     reasonModal.selectedIcon !== null 
-                      ? reasonIcons[reasonModal.selectedIcon].fullText 
-                      : "理由を記入して下さい"
+                      ? selectableReasonIcons[reasonModal.selectedIcon].fullText 
+                      : "Enter a reason"
                   }
                   className={styles.textarea}
                 />
@@ -1639,7 +1634,7 @@ export default function WaitingPage() {
                     fontWeight: 500,
                     textAlign: "center"
                   }}>
-                    理由を選んでください
+                    Please select or enter a reason.
                   </div>
                 )}
               </div>
@@ -1656,13 +1651,13 @@ export default function WaitingPage() {
                   cursor: reasonModal.selectedIcon === null && reasonModal.customReason.trim() === "" ? "not-allowed" : "pointer",
                 }}
               >
-                決定
+                Confirm
               </button>
               <button
                 onClick={cancelReasonModal}
                 className={`${styles.button} ${styles.buttonCancel}`}
               >
-                戻る
+                Back
               </button>
             </div>
           </div>
@@ -1746,7 +1741,7 @@ export default function WaitingPage() {
                 e.currentTarget.style.backgroundColor = "#3b82f6";
                 e.currentTarget.style.transform = "scale(1)";
               }}
-              title="カードを回転"
+              title="Flip card"
             >
               <svg 
                 viewBox="0 0 24 24" 
@@ -1792,7 +1787,7 @@ export default function WaitingPage() {
                 e.currentTarget.style.backgroundColor = "#ef4444";
                 e.currentTarget.style.transform = "scale(1)";
               }}
-              title="閉じる"
+              title="Close"
             >
               ✕
             </button>
@@ -1847,20 +1842,20 @@ export default function WaitingPage() {
               flexShrink: 0
             }}>
               <div style={{ fontSize: "0.9rem", color: "#6b7280", marginBottom: 4 }}>
-                ユーザー名
+                User
               </div>
               <div style={{ fontSize: "1.3rem", fontWeight: "bold", marginBottom: 12, color: "#1f2937" }}>
                 {userName}
               </div>
               <div style={{ fontSize: "0.9rem", color: "#6b7280", marginBottom: 4 }}>
-                プラン名
+                Plan name
               </div>
               <input
                 type="text"
                 value={planName}
                 onChange={(e) => setPlanName(e.target.value)}
                 onBlur={() => setPendingSave(true)}
-                placeholder="プラン名を入力"
+                placeholder="Enter a plan name"
                 style={{
                   width: "100%",
                   padding: "10px 12px",
@@ -1884,7 +1879,7 @@ export default function WaitingPage() {
             </div>
 
             <p style={{ marginBottom: 16, fontSize: "1.1rem", flexShrink: 0, textAlign: "center", fontWeight: 600 }}>
-              最後に選択内容を確認してください
+              Please review your selections
             </p>
 
             {/* カード一覧 */}
@@ -1899,9 +1894,9 @@ export default function WaitingPage() {
               onWheel={(e) => e.stopPropagation()}
               onTouchMove={(e) => e.stopPropagation()}
             >
-              <h3 style={{ marginBottom: 20, textAlign: "center", fontSize: "1.2rem" }}>選択したカード一覧</h3>
+              <h3 style={{ marginBottom: 20, textAlign: "center", fontSize: "1.2rem" }}>Selected cards</h3>
               
-              {/* 特に行きたいカード */}
+              {/* Love it */}
               <div style={{ marginBottom: 24 }}>
                 <strong style={{ 
                   fontSize: "1.1rem", 
@@ -1911,11 +1906,11 @@ export default function WaitingPage() {
                   paddingBottom: 8,
                   borderBottom: "2px solid #ef4444"
                 }}>
-                  特に行きたいカード
+                  Love it
                 </strong>
                 <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: 8 }}>
                   {categories.veryWant.length === 0 ? (
-                    <p style={{ color: "#9ca3af", fontSize: "0.9rem", marginLeft: 8 }}>なし</p>
+                    <p style={{ color: "#9ca3af", fontSize: "0.9rem", marginLeft: 8 }}>None</p>
                   ) : (
                     categories.veryWant.map((card) => (
                       <div
@@ -1925,7 +1920,7 @@ export default function WaitingPage() {
                           e.stopPropagation();
                           openReasonModal(card.id, "veryWant", "veryWant");
                         }}
-                        title="クリックで理由を編集"
+                        title="Click to edit reason"
                       >
                         <img
                           src={card.src}
@@ -1963,7 +1958,7 @@ export default function WaitingPage() {
                               if (colonIndex !== -1) {
                                 const iconPart = card.reason.substring(0, colonIndex);
                                 const customPart = card.reason.substring(colonIndex + 1);
-                                const icon = reasonIcons.find(ic => ic.fullText === iconPart);
+                                const icon = findIconByLabel(iconPart);
                                 if (icon) {
                                   emoji = icon.emoji;
                                   displayText = customPart;
@@ -1971,7 +1966,7 @@ export default function WaitingPage() {
                                   displayText = card.reason;
                                 }
                               } else {
-                                const icon = reasonIcons.find(ic => ic.fullText === card.reason);
+                                const icon = findIconByLabel(card.reason);
                                 if (icon) {
                                   emoji = icon.emoji;
                                   displayText = icon.fullText;
@@ -2013,7 +2008,7 @@ export default function WaitingPage() {
                 </div>
               </div>
 
-              {/* 行きたいカード */}
+              {/* Like */}
               <div style={{ marginBottom: 24 }}>
                 <strong style={{ 
                   fontSize: "1.1rem", 
@@ -2023,11 +2018,11 @@ export default function WaitingPage() {
                   paddingBottom: 8,
                   borderBottom: "2px solid #ec4899"
                 }}>
-                  行きたいカード
+                  Like
                 </strong>
                 <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: 8 }}>
                   {categories.want.length === 0 ? (
-                    <p style={{ color: "#9ca3af", fontSize: "0.9rem", marginLeft: 8 }}>なし</p>
+                    <p style={{ color: "#9ca3af", fontSize: "0.9rem", marginLeft: 8 }}>None</p>
                   ) : (
                     categories.want.map((card) => (
                       <div key={card.id} style={{ width: 80 }}>
@@ -2047,7 +2042,7 @@ export default function WaitingPage() {
                 </div>
               </div>
 
-              {/* どちらでもいいカード */}
+              {/* Neither */}
               <div style={{ marginBottom: 24 }}>
                 <strong style={{ 
                   fontSize: "1.1rem", 
@@ -2057,11 +2052,11 @@ export default function WaitingPage() {
                   paddingBottom: 8,
                   borderBottom: "2px solid #9ca3af"
                 }}>
-                  どちらでもいいカード
+                  Neither
                 </strong>
                 <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: 8 }}>
                   {categories.neutral.length === 0 ? (
-                    <p style={{ color: "#9ca3af", fontSize: "0.9rem", marginLeft: 8 }}>なし</p>
+                    <p style={{ color: "#9ca3af", fontSize: "0.9rem", marginLeft: 8 }}>None</p>
                   ) : (
                     categories.neutral.map((card) => (
                       <div key={card.id} style={{ width: 80 }}>
@@ -2081,7 +2076,7 @@ export default function WaitingPage() {
                 </div>
               </div>
 
-              {/* 行きたくないカード */}
+              {/* Don't like */}
               <div style={{ marginBottom: 24 }}>
                 <strong style={{ 
                   fontSize: "1.1rem", 
@@ -2091,11 +2086,11 @@ export default function WaitingPage() {
                   paddingBottom: 8,
                   borderBottom: "2px solid #06b6d4"
                 }}>
-                  行きたくないカード
+                  Don't like
                 </strong>
                 <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: 8 }}>
                   {categories.dont.length === 0 ? (
-                    <p style={{ color: "#9ca3af", fontSize: "0.9rem", marginLeft: 8 }}>なし</p>
+                    <p style={{ color: "#9ca3af", fontSize: "0.9rem", marginLeft: 8 }}>None</p>
                   ) : (
                     categories.dont.map((card) => (
                       <div key={card.id} style={{ width: 80 }}>
@@ -2115,7 +2110,7 @@ export default function WaitingPage() {
                 </div>
               </div>
 
-              {/* 特に行きたくないカード */}
+              {/* Hate it */}
               <div>
                 <strong style={{ 
                   fontSize: "1.1rem", 
@@ -2125,11 +2120,11 @@ export default function WaitingPage() {
                   paddingBottom: 8,
                   borderBottom: "2px solid #3b82f6"
                 }}>
-                  特に行きたくないカード
+                  Hate it
                 </strong>
                 <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: 8 }}>
                   {categories.veryDont.length === 0 ? (
-                    <p style={{ color: "#9ca3af", fontSize: "0.9rem", marginLeft: 8 }}>なし</p>
+                    <p style={{ color: "#9ca3af", fontSize: "0.9rem", marginLeft: 8 }}>None</p>
                   ) : (
                     categories.veryDont.map((card) => (
                       <div
@@ -2139,7 +2134,7 @@ export default function WaitingPage() {
                           e.stopPropagation();
                           openReasonModal(card.id, "veryDont", "veryDont");
                         }}
-                        title="クリックで理由を編集"
+                        title="Click to edit reason"
                       >
                         <img
                           src={card.src}
@@ -2177,7 +2172,7 @@ export default function WaitingPage() {
                               if (colonIndex !== -1) {
                                 const iconPart = card.reason.substring(0, colonIndex);
                                 const customPart = card.reason.substring(colonIndex + 1);
-                                const icon = reasonIcons.find(ic => ic.fullText === iconPart);
+                                const icon = findIconByLabel(iconPart);
                                 if (icon) {
                                   emoji = icon.emoji;
                                   displayText = customPart;
@@ -2185,7 +2180,7 @@ export default function WaitingPage() {
                                   displayText = card.reason;
                                 }
                               } else {
-                                const icon = reasonIcons.find(ic => ic.fullText === card.reason);
+                                const icon = findIconByLabel(card.reason);
                                 if (icon) {
                                   emoji = icon.emoji;
                                   displayText = icon.fullText;
@@ -2243,7 +2238,7 @@ export default function WaitingPage() {
                   fontWeight: 600,
                 }}
               >
-                {isSaving ? "保存中..." : "確定して合致度を確認"}
+                {isSaving ? "Saving..." : "Confirm and view match"}
               </button>
               <button
                 onClick={() => setShowConfirmModal(false)}
@@ -2258,7 +2253,7 @@ export default function WaitingPage() {
                   fontWeight: 600,
                 }}
               >
-                戻る
+                Back
               </button>
             </div>
           </div>

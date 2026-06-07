@@ -12,7 +12,7 @@ export default function MapButton() {
       <button
         className={styles.floatingButton}
         onClick={() => setIsOpen(true)}
-        aria-label="マップを表示"
+        aria-label="Open map"
       >
         <svg
           width="28"
@@ -28,7 +28,7 @@ export default function MapButton() {
           <line x1="8" y1="2" x2="8" y2="18" />
           <line x1="16" y1="6" x2="16" y2="22" />
         </svg>
-        <span className={styles.buttonText}>マップ</span>
+        <span className={styles.buttonText}>Map</span>
       </button>
 
       {/* マップモーダル */}
@@ -36,11 +36,11 @@ export default function MapButton() {
         <div className={styles.modalOverlay} onClick={() => setIsOpen(false)}>
           <div className={styles.modalContent} onClick={(e) => e.stopPropagation()}>
             <div className={styles.modalHeader}>
-              <h2>USJパークマップ</h2>
+              <h2>USJ Park Map</h2>
               <button
                 className={styles.closeButton}
                 onClick={() => setIsOpen(false)}
-                aria-label="閉じる"
+                aria-label="Close"
               >
                 ✕
               </button>
@@ -48,7 +48,7 @@ export default function MapButton() {
             <div className={styles.modalBody}>
               <img
                 src="/map/usj-map.png"
-                alt="USJパークマップ"
+                alt="USJ park map"
                 className={styles.mapImage}
                 onError={(e) => {
                   // 画像が読み込めない場合のフォールバック
@@ -78,8 +78,8 @@ export default function MapButton() {
                         <line x1="8" y1="2" x2="8" y2="18" />
                         <line x1="16" y1="6" x2="16" y2="22" />
                       </svg>
-                      <div>USJパークマップ</div>
-                      <div style="font-size: 14px; opacity: 0.8;">マップ画像を /public/map/usj-map.png に配置してください</div>
+                      <div>USJ Park Map</div>
+                      <div style="font-size: 14px; opacity: 0.8;">Please place the map image at /public/map/usj-map.png</div>
                     `;
                     parent.appendChild(placeholder);
                   }

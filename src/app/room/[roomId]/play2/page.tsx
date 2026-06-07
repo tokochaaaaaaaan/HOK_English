@@ -20,30 +20,19 @@ import MapButton from "@/components/MapButton";
 import NoteWindow from "../components/NoteWindow";
 import { cards } from "@/data/cards";
 import styles from "./page.module.css";
+import { findIconByLabel, reasonIcons } from "@/utils/reasonIcons";
 
 type LogEntry = { id: string; user: string; card: string; polarity: number; category?: string };
 type CardInfo = { id: string; title: string; src: string; backSrc: string };
-
-// アイコンの定義
-const reasonIcons = [
-  { key: "gourmet", src: "/emoji/gourmet.svg", emoji: "🍽", text: "食", fullText: "食事" },
-  { key: "thrill", src: "/emoji/thrill.svg", emoji: "🎢", text: "激", fullText: "スリル" },
-  { key: "experience", src: "/emoji/experience.svg", emoji: "🏃", text: "体", fullText: "体験" },
-  { key: "shopping", src: "/emoji/shopping.svg", emoji: "🛍", text: "買", fullText: "買い物" },
-  { key: "design", src: "/emoji/design.svg", emoji: "🏛", text: "建築", fullText: "建築・デザイン" },
-  { key: "scenery", src: "/emoji/scenery.svg", emoji: "🌅", text: "景", fullText: "景色" },
-  { key: "time", src: "/emoji/time.svg", emoji: "⏰", text: "時", fullText: "時間" },
-  { key: "cost", src: "/emoji/cost.svg", emoji: "💰", text: "¥", fullText: "コスト" },
-  { key: "friends", src: "/emoji/friends.svg", emoji: "👥", text: "友", fullText: "友達と一緒に" },
-  { key: "family", src: "/emoji/family.svg", emoji: "👨‍👩‍👧‍👦", text: "家", fullText: "家族向け" },
-  { key: "relax", src: "/emoji/relax.svg", emoji: "🧘", text: "休", fullText: "リラックス" },
-  { key: "other", src: "/emoji/other.svg", emoji: "❗", text: "他", fullText: "その他" }
-];
 
 export default function Play2Page() {
   const { roomId } = useParams();
   const router = useRouter();
   const { userName } = useUser();
+  const selectableReasonIcons = useMemo(
+    () => reasonIcons.filter((icon) => icon.key !== "photo"),
+    []
+  );
 
   // ブラウザの戻るボタンを無効化
   usePreventBack();
@@ -206,31 +195,27 @@ export default function Play2Page() {
     let customReason = "";
     
     if (existingReason) {
-      // 既存の理由を解析
-      // "アイコンのfullText:カスタムテキスト" の形式かチェック
       const colonIndex = existingReason.indexOf(':');
-      
+
       if (colonIndex !== -1) {
-        // コロンが含まれている場合、前半がアイコンのfullText、後半がカスタムテキスト
         const iconPart = existingReason.substring(0, colonIndex);
         const customPart = existingReason.substring(colonIndex + 1);
-        
-        const iconIndex = reasonIcons.findIndex(icon => icon.fullText === iconPart);
+
+        const icon = findIconByLabel(iconPart);
+        const iconIndex = icon ? selectableReasonIcons.findIndex(i => i.key === icon.key) : -1;
         if (iconIndex >= 0) {
           selectedIcon = iconIndex;
           customReason = customPart;
         } else {
-          // アイコンが見つからない場合は全体をカスタムテキストとして扱う
           customReason = existingReason;
         }
       } else {
-        // コロンがない場合、アイコンのfullTextと一致するかチェック
-        const iconIndex = reasonIcons.findIndex(icon => icon.fullText === existingReason);
+        const icon = findIconByLabel(existingReason);
+        const iconIndex = icon ? selectableReasonIcons.findIndex(i => i.key === icon.key) : -1;
         if (iconIndex >= 0) {
           selectedIcon = iconIndex;
           customReason = "";
         } else {
-          // アイコンでもない場合はカスタムテキストとして扱う
           customReason = existingReason;
         }
       }
@@ -264,7 +249,7 @@ export default function Play2Page() {
     
     if (selectedIcon !== null) {
       // アイコンが選択されている場合
-      const iconText = reasonIcons[selectedIcon].fullText;
+      const iconText = selectableReasonIcons[selectedIcon].fullText;
       const customText = customReason.trim();
       
       if (customText) {
@@ -280,7 +265,7 @@ export default function Play2Page() {
     }
     
     if (!finalReason) {
-      alert("理由を選択または入力してください");
+      alert("Please select or enter a reason.");
       return;
     }
 
@@ -309,14 +294,14 @@ export default function Play2Page() {
     }
     // 上限チェック：特に行きたい・特に行きたくないはminStops枚まで
     if (selSet.size >= minStops) {
-      alert(`${filter === "want" ? "特に行きたい" : "特に行きたくない"}カードは最大${minStops}枚までです`);
+      alert(`${filter === "want" ? "Love it" : "Hate it"} is limited to ${minStops} cards.`);
       return;
     }
     // 選択可能なら理由記入ウィンドウを開く（minStops未満ならOK）
     if (selSet.size < minStops) {
       openReasonModal(id);
     } else {
-      alert(`選べる上限 (${minStops}) に達しています`);
+      alert(`You have reached the limit (${minStops}).`);
     }
   };
 
@@ -356,9 +341,11 @@ export default function Play2Page() {
     const veryDontCount = dontSelected.size;
     const requiredVeryWant = Math.ceil(minStops / 2);
 
-    // 1. 「特に行きたい」の下限チェック
+    // 1. Love it minimum check
     if (veryWantCount < requiredVeryWant) {
-      setWarningMessage(`特に行きたいカードが${requiredVeryWant - veryWantCount}枚足りません！\n特に行きたいに${requiredVeryWant}枚以上必要です。`);
+      setWarningMessage(
+        `Not enough “Love it” cards.\nYou need at least ${requiredVeryWant}. (Missing ${requiredVeryWant - veryWantCount})`
+      );
       setShowWarning(true);
       return;
     }
@@ -418,7 +405,7 @@ export default function Play2Page() {
       setShowOverlay(true);
     } catch (error) {
       console.error("play2: Error saving finalSelection:", error);
-      alert("保存中にエラーが発生しました");
+      alert("An error occurred while saving.");
     }
   };
 
@@ -445,7 +432,7 @@ export default function Play2Page() {
           minWidth: '300px',
         }}
       >
-        <div style={{ marginBottom: '4px', fontSize: '0.85rem', color: '#78350f' }}>📋 条件 <span style={{ fontWeight: 'bold', color: '#d97706' }}>（1人フェーズ 2/4）</span></div>
+        <div style={{ marginBottom: '4px', fontSize: '0.85rem', color: '#78350f' }}>📋 Requirements <span style={{ fontWeight: 'bold', color: '#d97706' }}>(Individual phase 2/4)</span></div>
         <div
           style={{
             display: 'flex',
@@ -455,7 +442,7 @@ export default function Play2Page() {
           }}
         >
           <span>{(wantSelected.size >= Math.ceil(minStops / 2)) ? '✅' : '⏳'}</span>
-          <span>・特に行きたい{Math.ceil(minStops / 2)}枚以上</span>
+          <span>• Love it: at least {Math.ceil(minStops / 2)} card(s)</span>
         </div>
         <div
           style={{
@@ -466,12 +453,12 @@ export default function Play2Page() {
           }}
         >
           <span>{((wantSelected.size <= minStops) && (dontSelected.size <= minStops)) ? '✅' : '⚠️'}</span>
-          <span>・各{minStops}枚まで</span>
+          <span>• Up to {minStops} card(s) each</span>
         </div>
         <div style={{ marginTop: '6px', paddingTop: '6px', borderTop: '1px solid #fbbf24', fontSize: '0.75rem' }}>
-          現在:
-          <span style={{ marginLeft: 4, color: (wantSelected.size >= Math.ceil(minStops / 2)) ? '#065f46' : '#dc2626' }}>行きたい {wantSelected.size}枚</span>
-          <span style={{ marginLeft: 8, color: (dontSelected.size <= minStops) ? '#065f46' : '#dc2626' }}>/ 行きたくない {dontSelected.size}枚</span>
+          Current:
+          <span style={{ marginLeft: 4, color: (wantSelected.size >= Math.ceil(minStops / 2)) ? '#065f46' : '#dc2626' }}>Love it {wantSelected.size}</span>
+          <span style={{ marginLeft: 8, color: (dontSelected.size <= minStops) ? '#065f46' : '#dc2626' }}>/ Hate it {dontSelected.size}</span>
         </div>
       </div>
       {/* Whiteboard Overlay */}
@@ -512,12 +499,11 @@ export default function Play2Page() {
             onClick={(e) => e.stopPropagation()}
           >
             <p style={{ marginBottom: 16, fontSize: "1.1rem", flexShrink: 0 }}>
-              最後にこのカードを選んだ理由が<br />
-              相手に伝わるようにプラン名を考えてください
+              Create a plan name that helps others understand why you chose these cards.
             </p>
             <input
               type="text"
-              placeholder="プラン名を入力"
+              placeholder="Enter a plan name"
               value={planName}
               onChange={(e) => setPlanName(e.target.value)}
               style={{
@@ -566,9 +552,9 @@ export default function Play2Page() {
               onWheel={(e) => e.stopPropagation()}
               onTouchMove={(e) => e.stopPropagation()}
             >
-              <h3 style={{ marginBottom: 20, textAlign: "center", fontSize: "1.2rem" }}>選択したカード一覧</h3>
+              <h3 style={{ marginBottom: 20, textAlign: "center", fontSize: "1.2rem" }}>Selected cards</h3>
               
-              {/* 特に行きたいカード */}
+              {/* Love it */}
               <div style={{ marginBottom: 24 }}>
                 <strong style={{ 
                   fontSize: "1.1rem", 
@@ -578,7 +564,7 @@ export default function Play2Page() {
                   paddingBottom: 8,
                   borderBottom: "2px solid #ef4444"
                 }}>
-                  特に行きたいカード
+                  Love it
                 </strong>
                 <div
                   style={{
@@ -589,7 +575,7 @@ export default function Play2Page() {
                   }}
                 >
                   {Array.from(wantSelected).length === 0 ? (
-                    <p style={{ color: "#9ca3af", fontSize: "0.9rem", marginLeft: 8 }}>なし</p>
+                    <p style={{ color: "#9ca3af", fontSize: "0.9rem", marginLeft: 8 }}>None</p>
                   ) : (
                     Array.from(wantSelected)
                       .sort((a, b) => parseInt(a.replace("card", ""), 10) - parseInt(b.replace("card", ""), 10))
@@ -606,7 +592,7 @@ export default function Play2Page() {
                         if (colonIndex !== -1) {
                           const iconPart = reason.substring(0, colonIndex);
                           const customPart = reason.substring(colonIndex + 1);
-                          const reasonIcon = reasonIcons.find(icon => icon.fullText === iconPart);
+                          const reasonIcon = findIconByLabel(iconPart);
                           
                           if (reasonIcon) {
                             displayEmoji = reasonIcon.emoji;
@@ -615,7 +601,7 @@ export default function Play2Page() {
                             displayText = reason;
                           }
                         } else {
-                          const reasonIcon = reasonIcons.find(icon => icon.fullText === reason);
+                          const reasonIcon = findIconByLabel(reason);
                           if (reasonIcon) {
                             displayEmoji = reasonIcon.emoji;
                             displayText = reasonIcon.fullText;
@@ -676,7 +662,7 @@ export default function Play2Page() {
                 </div>
               </div>
 
-              {/* 行きたいカード（特に行きたいカードを除く） */}
+              {/* Like */}
               <div style={{ marginBottom: 24 }}>
                 <strong style={{ 
                   fontSize: "1.1rem", 
@@ -686,7 +672,7 @@ export default function Play2Page() {
                   paddingBottom: 8,
                   borderBottom: "2px solid #ec4899"
                 }}>
-                  行きたいカード
+                  Like
                 </strong>
                 <div
                   style={{
@@ -699,7 +685,7 @@ export default function Play2Page() {
                   {(() => {
                     const wantCards = playCategories.want.filter(id => !wantSelected.has(id));
                     return wantCards.length === 0 ? (
-                      <p style={{ color: "#9ca3af", fontSize: "0.9rem", marginLeft: 8 }}>なし</p>
+                      <p style={{ color: "#9ca3af", fontSize: "0.9rem", marginLeft: 8 }}>None</p>
                     ) : (
                       wantCards
                         .sort((a, b) => parseInt(a.replace("card", ""), 10) - parseInt(b.replace("card", ""), 10))
@@ -725,7 +711,7 @@ export default function Play2Page() {
                 </div>
               </div>
 
-              {/* どちらでもいいカード */}
+              {/* Neither */}
               <div style={{ marginBottom: 24 }}>
                 <strong style={{ 
                   fontSize: "1.1rem", 
@@ -735,7 +721,7 @@ export default function Play2Page() {
                   paddingBottom: 8,
                   borderBottom: "2px solid #9ca3af"
                 }}>
-                  どちらでもいいカード
+                  Neither
                 </strong>
                 <div
                   style={{
@@ -748,7 +734,7 @@ export default function Play2Page() {
                   {(() => {
                     const neutralCards = playCategories.neutral;
                     return neutralCards.length === 0 ? (
-                      <p style={{ color: "#9ca3af", fontSize: "0.9rem", marginLeft: 8 }}>なし</p>
+                      <p style={{ color: "#9ca3af", fontSize: "0.9rem", marginLeft: 8 }}>None</p>
                     ) : (
                       neutralCards
                         .sort((a, b) => parseInt(a.replace("card", ""), 10) - parseInt(b.replace("card", ""), 10))
@@ -774,7 +760,7 @@ export default function Play2Page() {
                 </div>
               </div>
 
-              {/* 行きたくないカード（特に行きたくないカードを除く） */}
+              {/* Don't like */}
               <div style={{ marginBottom: 24 }}>
                 <strong style={{ 
                   fontSize: "1.1rem", 
@@ -784,7 +770,7 @@ export default function Play2Page() {
                   paddingBottom: 8,
                   borderBottom: "2px solid #06b6d4"
                 }}>
-                  行きたくないカード
+                  Don't like
                 </strong>
                 <div
                   style={{
@@ -797,7 +783,7 @@ export default function Play2Page() {
                   {(() => {
                     const dontCards = playCategories.dont.filter(id => !dontSelected.has(id));
                     return dontCards.length === 0 ? (
-                      <p style={{ color: "#9ca3af", fontSize: "0.9rem", marginLeft: 8 }}>なし</p>
+                      <p style={{ color: "#9ca3af", fontSize: "0.9rem", marginLeft: 8 }}>None</p>
                     ) : (
                       dontCards
                         .sort((a, b) => parseInt(a.replace("card", ""), 10) - parseInt(b.replace("card", ""), 10))
@@ -823,7 +809,7 @@ export default function Play2Page() {
                 </div>
               </div>
 
-              {/* 特に行きたくないカード */}
+              {/* Hate it */}
               <div>
                 <strong style={{ 
                   fontSize: "1.1rem", 
@@ -833,7 +819,7 @@ export default function Play2Page() {
                   paddingBottom: 8,
                   borderBottom: "2px solid #3b82f6"
                 }}>
-                  特に行きたくないカード
+                  Hate it
                 </strong>
                 <div
                   style={{
@@ -844,7 +830,7 @@ export default function Play2Page() {
                   }}
                 >
                   {Array.from(dontSelected).length === 0 ? (
-                    <p style={{ color: "#9ca3af", fontSize: "0.9rem", marginLeft: 8 }}>なし</p>
+                    <p style={{ color: "#9ca3af", fontSize: "0.9rem", marginLeft: 8 }}>None</p>
                   ) : (
                     Array.from(dontSelected)
                       .sort((a, b) => parseInt(a.replace("card", ""), 10) - parseInt(b.replace("card", ""), 10))
@@ -861,7 +847,7 @@ export default function Play2Page() {
                         if (colonIndex !== -1) {
                           const iconPart = reason.substring(0, colonIndex);
                           const customPart = reason.substring(colonIndex + 1);
-                          const reasonIcon = reasonIcons.find(icon => icon.fullText === iconPart);
+                          const reasonIcon = findIconByLabel(iconPart);
                           
                           if (reasonIcon) {
                             displayEmoji = reasonIcon.emoji;
@@ -870,7 +856,7 @@ export default function Play2Page() {
                             displayText = reason;
                           }
                         } else {
-                          const reasonIcon = reasonIcons.find(icon => icon.fullText === reason);
+                          const reasonIcon = findIconByLabel(reason);
                           if (reasonIcon) {
                             displayEmoji = reasonIcon.emoji;
                             displayText = reasonIcon.fullText;
@@ -991,7 +977,7 @@ export default function Play2Page() {
                     router.push(`/room/${roomId}/waiting`);
                   } catch (error) {
                     console.error("play2: Error saving final data:", error);
-                    alert("保存中にエラーが発生しました");
+                    alert("An error occurred while saving.");
                   }
                 }}
                 disabled={!planName.trim()}
@@ -1005,7 +991,7 @@ export default function Play2Page() {
                   cursor: planName.trim() ? "pointer" : "not-allowed",
                 }}
               >
-                次に進む
+                Continue
               </button>
               <button
                 onClick={() => setShowOverlay(false)}
@@ -1019,7 +1005,7 @@ export default function Play2Page() {
                   cursor: "pointer",
                 }}
               >
-                カード選択に戻る
+                Back to selection
               </button>
             </div>
           </div>
@@ -1055,7 +1041,7 @@ export default function Play2Page() {
           >
             <div style={{ fontSize: '48px', marginBottom: '16px' }}>⚠️</div>
             <h2 style={{ marginBottom: '16px', fontSize: '1.5rem', color: '#dc2626' }}>
-              条件を満たしていません
+              Requirements not met
             </h2>
             <p style={{ marginBottom: '24px', fontSize: '1.1rem', lineHeight: '1.6', whiteSpace: 'pre-line' }}>
               {warningMessage}
@@ -1082,8 +1068,8 @@ export default function Play2Page() {
       {/* Main Play2Page UI */}
       <div className={styles.container}>
         <h1 className={styles.title}>
-          特に行きたい・行きたくないカードを {" "}
-          <strong style={{ color: "#2196f3" }}>{minStops}</strong>個選んでください
+          Select {" "}
+          <strong style={{ color: "#2196f3" }}>{minStops}</strong> card(s) for strong preferences
         </h1>
 
         {/* フィルターボタン */}
@@ -1097,7 +1083,7 @@ export default function Play2Page() {
               color: "#ffffff",
             }}
           >
-            行きたい
+            Love it
           </button>
           <button
             onClick={() => setFilter("dont")}
@@ -1108,7 +1094,7 @@ export default function Play2Page() {
               color: "#ffffff",
             }}
           >
-            行きたくない
+            Hate it
           </button>
         </div>
 
@@ -1167,7 +1153,7 @@ export default function Play2Page() {
                 e.currentTarget.style.boxShadow = '0 3px 10px rgba(59, 130, 246, 0.3)';
               }}
             >
-              すべて見る
+              View all
             </button>
           </div>
 
@@ -1175,8 +1161,8 @@ export default function Play2Page() {
           <div className={styles.librarySection}>
             <h2 className={styles.libraryTitle}>
               {filter === "want"
-                ? "特に行きたいカード"
-                : "特に行きたくないカード"}
+                ? "Love it"
+                : "Hate it"}
             </h2>
             <div className={styles.libraryScrollWrapper}>
               <div className={styles.libraryList}>
@@ -1196,7 +1182,7 @@ export default function Play2Page() {
                       // "アイコンのfullText:カスタムテキスト" の形式
                       const iconPart = reason.substring(0, colonIndex);
                       const customPart = reason.substring(colonIndex + 1);
-                      const reasonIcon = reasonIcons.find(icon => icon.fullText === iconPart);
+                      const reasonIcon = findIconByLabel(iconPart);
                       
                       if (reasonIcon) {
                         displayEmoji = reasonIcon.emoji;
@@ -1207,7 +1193,7 @@ export default function Play2Page() {
                       }
                     } else {
                       // コロンがない場合、アイコンのfullTextと一致するかチェック
-                      const reasonIcon = reasonIcons.find(icon => icon.fullText === reason);
+                      const reasonIcon = findIconByLabel(reason);
                       if (reasonIcon) {
                         displayEmoji = reasonIcon.emoji;
                         displayText = reasonIcon.fullText; // fullTextを表示（短縮版ではなく）
@@ -1222,7 +1208,7 @@ export default function Play2Page() {
                       key={id} 
                       className={styles.libraryCard}
                       onClick={() => openReasonModal(id)}
-                      title="クリックして理由を編集"
+                      title="Click to edit reason"
                     >
                       <img
                         src={card.src}
@@ -1249,7 +1235,7 @@ export default function Play2Page() {
             onClick={handleFinish}
             className={styles.nextButton}
           >
-            終了して次へ
+            Finish and continue
           </button>
         </div>
       </div>
@@ -1259,7 +1245,7 @@ export default function Play2Page() {
         <div className={styles.modalOverlay} onClick={() => setShowAllModal(false)}>
           <div className={styles.modal} onClick={(e) => e.stopPropagation()}>
             <h2 style={{ marginBottom: "1.5rem", fontSize: "1.5rem", fontWeight: "bold", textAlign: "center" }}>
-              {filter === "want" ? "行きたいカード一覧" : "行きたくないカード一覧"}
+              {filter === "want" ? "Love it" : "Hate it"}
             </h2>
             <div className={styles.allCardsGrid}>
               {filteredCards.map((card) => (
@@ -1290,7 +1276,7 @@ export default function Play2Page() {
               onClick={() => setShowAllModal(false)}
               className={`${styles.button} ${styles.buttonClose}`}
             >
-              閉じる
+              Close
             </button>
           </div>
         </div>
@@ -1308,7 +1294,7 @@ export default function Play2Page() {
           <div className={`${styles.modal} ${styles.reasonModal}`}>
             {/* ヘッダー */}
             <div className={styles.reasonModalTitle}>
-              このカードを選んだ理由を選択・入力してください
+              Select or enter why you chose this card
             </div>
 
             {/* メインコンテンツ */}
@@ -1441,16 +1427,16 @@ export default function Play2Page() {
                   >
                     <path d="M21.5 2v6h-6M2.5 22v-6h6M2 11.5a10 10 0 0 1 18.8-4.3M22 12.5a10 10 0 0 1-18.8 4.2"/>
                   </svg>
-                  {reasonModal.isFlipped ? "表に戻す" : "裏返す"}
+                  {reasonModal.isFlipped ? "Show front" : "Show back"}
                 </button>
               </div>
 
               {/* 右側：アイコン選択 */}
               <div style={{ flex: 1 }}>
                 <div className={styles.iconSection}>
-                  <div className={styles.iconSectionTitle}>理由を選択</div>
+                  <div className={styles.iconSectionTitle}>Select a reason</div>
                   <div className={styles.iconGrid}>
-                    {reasonIcons.map((icon, index) => (
+                    {selectableReasonIcons.map((icon, index) => (
                       <div
                         key={index}
                         onClick={() => {
@@ -1481,8 +1467,8 @@ export default function Play2Page() {
                   }
                   placeholder={
                     reasonModal.selectedIcon !== null 
-                      ? reasonIcons[reasonModal.selectedIcon].fullText 
-                      : "理由を記入して下さい"
+                      ? selectableReasonIcons[reasonModal.selectedIcon].fullText 
+                      : "Enter a reason"
                   }
                   className={styles.textarea}
                 />
@@ -1495,13 +1481,13 @@ export default function Play2Page() {
                 onClick={confirmReason}
                 className={`${styles.button} ${styles.buttonConfirm}`}
               >
-                決定
+                Confirm
               </button>
               <button
                 onClick={closeReasonModal}
                 className={`${styles.button} ${styles.buttonCancel}`}
               >
-                戻る
+                Back
               </button>
             </div>
           </div>
@@ -1585,7 +1571,7 @@ export default function Play2Page() {
                 e.currentTarget.style.backgroundColor = "#3b82f6";
                 e.currentTarget.style.transform = "scale(1)";
               }}
-              title="カードを回転"
+              title="Flip card"
             >
               <svg 
                 viewBox="0 0 24 24" 
@@ -1631,7 +1617,7 @@ export default function Play2Page() {
                 e.currentTarget.style.backgroundColor = "#ef4444";
                 e.currentTarget.style.transform = "scale(1)";
               }}
-              title="閉じる"
+              title="Close"
             >
               ✕
             </button>

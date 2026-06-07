@@ -22,8 +22,8 @@ export default function CreateRoomButton() {
     setError(null);
     
     if (!userName.trim()) {
-      setError("名前を入力してください");
-      alert("名前を入力してください");
+      setError("Please enter your name.");
+      alert("Please enter your name.");
       return;
     }
 
@@ -46,8 +46,8 @@ export default function CreateRoomButton() {
     } catch (err: any) {
       const errMsg = err?.message || String(err) || 'Unknown error';
       console.error('[CreateRoomButton] Room creation failed:', err);
-      setError(`ルーム作成に失敗しました: ${errMsg}`);
-      alert(`エラー: ${errMsg}`);
+      setError(`Failed to create room: ${errMsg}`);
+      alert(`Error: ${errMsg}`);
     } finally {
       setIsLoading(false);
     }
@@ -84,7 +84,7 @@ export default function CreateRoomButton() {
           opacity: isLoading ? 0.6 : 1,
         }}
       >
-        {isLoading ? "作成中..." : "ルーム作成"}
+        {isLoading ? "Creating..." : "Create Room"}
       </button>
     </>
   );

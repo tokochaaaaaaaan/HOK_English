@@ -60,14 +60,14 @@ type MatchAnalysisPairData = {
 
 // 表示順
 const SECTION_ORDER: Array<{ key: string; label: string; color: string; border: string; collapsible: boolean }> = [
-  { key: 'go', label: '行く', color: '#fee2e2', border: '#fca5a5', collapsible: true },
-  { key: 'no', label: '行かない', color: '#1e3a8a', border: '#60a5fa', collapsible: true },
-  { key: 'veryWant', label: '特に行きたい', color: '#fecaca', border: '#fca5a5', collapsible: true },
-  { key: 'want', label: '行きたい', color: '#fce7f3', border: '#fbcfe8', collapsible: true },
-  { key: 'neutral', label: 'どちらでもいい', color: '#e5e7eb', border: '#d1d5db', collapsible: true },
-  { key: 'dont', label: '行きたくない', color: '#bae6fd', border: '#93c5fd', collapsible: true },
-  { key: 'veryDont', label: '特に行きたくない', color: '#93c5fd', border: '#60a5fa', collapsible: true },
-  { key: 'vs', label: '議論中（VS）', color: '#ffedd5', border: '#fdba74', collapsible: true },
+  { key: 'go', label: 'Go', color: '#fee2e2', border: '#fca5a5', collapsible: true },
+  { key: 'no', label: "Don't go", color: '#1e3a8a', border: '#60a5fa', collapsible: true },
+  { key: 'veryWant', label: 'Love it', color: '#fecaca', border: '#fca5a5', collapsible: true },
+  { key: 'want', label: 'Like', color: '#fce7f3', border: '#fbcfe8', collapsible: true },
+  { key: 'neutral', label: 'Neither', color: '#e5e7eb', border: '#d1d5db', collapsible: true },
+  { key: 'dont', label: "Don't like", color: '#bae6fd', border: '#93c5fd', collapsible: true },
+  { key: 'veryDont', label: "Hate it", color: '#93c5fd', border: '#60a5fa', collapsible: true },
+  { key: 'vs', label: 'In discussion (VS)', color: '#ffedd5', border: '#fdba74', collapsible: true },
 ];
 
 export default function ResultPage() {
@@ -120,7 +120,7 @@ export default function ResultPage() {
          list.push({
            userId: data.userId || d.id,
            userName: data.userName || data.userId || d.id,
-           planName: data.planName || 'プラン名未設定',
+           planName: data.planName || 'Plan name not set',
            categories: {
              veryWant: (norm.veryWant || []).map((c: any) => ({ id: c.id, reason: c.reason })),
              want: (norm.want || []).map((c: any) => ({ id: c.id })),
@@ -238,7 +238,7 @@ export default function ResultPage() {
     return r;
   }, [sectionCards]);
 
-  const participantsSummary = useMemo(() => selections.map(s => s.userName).join('・'), [selections]);
+  const participantsSummary = useMemo(() => selections.map(s => s.userName).join(', '), [selections]);
   const planSummaryList = useMemo(() => selections.map(s => ({ user: s.userName, plan: s.planName })), [selections]);
 
   // 参加者のカテゴリ別カード数を計算
@@ -318,15 +318,15 @@ export default function ResultPage() {
   };
 
   const categoryNames: Record<string, string> = {
-    veryWant: '特に行きたい',
-    want: '行きたい',
-    neutral: 'どちらでもいい',
-    dont: '行きたくない',
-    veryDont: '特に行きたくない',
-    go: '行く',
-    no: '行かない',
-    vs: '議論中（VS）',
-    unassigned: '未分類',
+    veryWant: 'Love it',
+    want: 'Like',
+    neutral: 'Neither',
+    dont: "Don't like",
+    veryDont: "Hate it",
+    go: 'Go',
+    no: "Don't go",
+    vs: 'In discussion (VS)',
+    unassigned: 'Unassigned',
   };
 
   // アバター表示
@@ -392,38 +392,38 @@ export default function ResultPage() {
               e.currentTarget.style.boxShadow = '0 8px 20px rgba(37, 99, 235, 0.3)';
             }}
           >
-            📋 全カード一覧
+            📋 All cards
           </button>
           {renderAvatars()}
         </div>
 
         <div style={{ marginBottom: 20, textAlign: 'center' }}>
-          <h1 style={{ fontSize: 32, fontWeight: 900, letterSpacing: '.5px', margin: 0, color: '#0f172a' }}>最終結果</h1>
-          <div style={{ marginTop: 8, color: '#475569', fontSize: 14 }}>参加者: {participantsSummary || '—'}</div>
+          <h1 style={{ fontSize: 32, fontWeight: 900, letterSpacing: '.5px', margin: 0, color: '#0f172a' }}>Final results</h1>
+          <div style={{ marginTop: 8, color: '#475569', fontSize: 14 }}>Participants: {participantsSummary || '—'}</div>
           {/* 合致率表示を削除 */}
         </div>
 
         {/* プラン一覧エリア */}
         <div style={{ margin: '0 auto 32px', maxWidth: 900, background: 'linear-gradient(135deg,#f8fafc,#ffffff)', border: '1px solid #e2e8f0', borderRadius: 18, padding: '14px 18px', boxShadow: '0 6px 18px -8px rgba(15,23,42,0.15)' }}>
-          <div style={{ fontSize: 13, fontWeight: 800, color: '#334155', marginBottom: 6, letterSpacing: '.5px' }}>各ユーザーのプラン名</div>
+          <div style={{ fontSize: 13, fontWeight: 800, color: '#334155', marginBottom: 6, letterSpacing: '.5px' }}>Plan name per user</div>
           {planSummaryList.length ? (
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
               {planSummaryList.map((p, index) => (
                 <div key={`${p.user}-${index}`} style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: 9999, padding: '4px 14px', fontSize: 12, fontWeight: 700, color: '#0f172a', display: 'flex', alignItems: 'center', gap: 8 }}>
                   <span>{p.user}</span>
-                  <span style={{ color: (p.plan && p.plan !== 'プラン名未設定') ? '#475569' : '#94a3b8' }}>
-                    {(p.plan && p.plan !== 'プラン名未設定') ? p.plan : '—'}
+                  <span style={{ color: (p.plan && p.plan !== 'Plan name not set') ? '#475569' : '#94a3b8' }}>
+                    {(p.plan && p.plan !== 'Plan name not set') ? p.plan : '—'}
                   </span>
                 </div>
               ))}
             </div>
-          ) : <div style={{ fontSize: 12, color: '#64748b' }}>データなし</div>}
+          ) : <div style={{ fontSize: 12, color: '#64748b' }}>No data</div>}
         </div>
 
         {/* 合致度サマリーエリア */}
         {matchAnalysis.length > 0 && (
           <div style={{ margin: '0 auto 32px', maxWidth: 900, background: 'linear-gradient(135deg,#f0fdf4,#ffffff)', border: '2px solid #10b981', borderRadius: 18, padding: '14px 18px', boxShadow: '0 6px 18px -8px rgba(16,185,129,0.15)' }}>
-            <div style={{ fontSize: 13, fontWeight: 800, color: '#065f46', marginBottom: 12, letterSpacing: '.5px' }}>合致度サマリー</div>
+            <div style={{ fontSize: 13, fontWeight: 800, color: '#065f46', marginBottom: 12, letterSpacing: '.5px' }}>Match summary</div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
               {matchAnalysis.map((match) => {
                 const userPairs = matchAnalysisPairs.filter(p => 
@@ -457,7 +457,7 @@ export default function ResultPage() {
                           );
                         })
                       ) : (
-                        <div style={{ fontSize: 12, color: '#9ca3af' }}>ペア情報なし</div>
+                        <div style={{ fontSize: 12, color: '#9ca3af' }}>No pair info</div>
                       )}
                     </div>
                   </div>
@@ -475,8 +475,8 @@ export default function ResultPage() {
               style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 18px', cursor: 'pointer' }}
             >
               <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                <div style={{ fontWeight: 900, fontSize: 18, color: '#991b1b' }}>行く</div>
-                <div style={{ fontSize: 12, fontWeight: 700, color: '#dc2626', opacity: .9 }}>{uniqueSectionCards.go?.length || 0}枚</div>
+                <div style={{ fontWeight: 900, fontSize: 18, color: '#991b1b' }}>Go</div>
+                <div style={{ fontSize: 12, fontWeight: 700, color: '#dc2626', opacity: .9 }}>{uniqueSectionCards.go?.length || 0} cards</div>
               </div>
               <div style={{ transform: expanded.go ? 'rotate(180deg)' : 'rotate(0deg)', transition: 'transform .25s', fontSize: 20, color: '#991b1b' }}>^</div>
             </div>
@@ -484,7 +484,7 @@ export default function ResultPage() {
               <div style={{ padding: '10px 14px 20px' }}>
                 <div style={{ display: 'flex', gap: 14, overflowX: 'auto', paddingBottom: 6 }}>
                   {(uniqueSectionCards.go?.length || 0) > 0 ? uniqueSectionCards.go!.map(renderCard) : (
-                    <div style={{ fontSize: 13, fontWeight: 600, color: '#dc2626' }}>カードなし</div>
+                    <div style={{ fontSize: 13, fontWeight: 600, color: '#dc2626' }}>No cards</div>
                   )}
                 </div>
               </div>
@@ -498,8 +498,8 @@ export default function ResultPage() {
               style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 18px', cursor: 'pointer' }}
             >
               <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                <div style={{ fontWeight: 900, fontSize: 18, color: '#1e40af' }}>行かない</div>
-                <div style={{ fontSize: 12, fontWeight: 700, color: '#3b82f6', opacity: .9 }}>{uniqueSectionCards.no?.length || 0}枚</div>
+                <div style={{ fontWeight: 900, fontSize: 18, color: '#1e40af' }}>Don't go</div>
+                <div style={{ fontSize: 12, fontWeight: 700, color: '#3b82f6', opacity: .9 }}>{uniqueSectionCards.no?.length || 0} cards</div>
               </div>
               <div style={{ transform: expanded.no ? 'rotate(180deg)' : 'rotate(0deg)', transition: 'transform .25s', fontSize: 20, color: '#1e40af' }}>^</div>
             </div>
@@ -507,7 +507,7 @@ export default function ResultPage() {
               <div style={{ padding: '10px 14px 20px' }}>
                 <div style={{ display: 'flex', gap: 14, overflowX: 'auto', paddingBottom: 6 }}>
                   {(uniqueSectionCards.no?.length || 0) > 0 ? uniqueSectionCards.no!.map(renderCard) : (
-                    <div style={{ fontSize: 13, fontWeight: 600, color: '#3b82f6' }}>カードなし</div>
+                    <div style={{ fontSize: 13, fontWeight: 600, color: '#3b82f6' }}>No cards</div>
                   )}
                 </div>
               </div>
@@ -521,8 +521,8 @@ export default function ResultPage() {
               style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 18px', cursor: 'pointer' }}
             >
               <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                <div style={{ fontWeight: 900, fontSize: 18, color: '#374151' }}>どちらでもいい</div>
-                <div style={{ fontSize: 12, fontWeight: 700, color: '#6b7280', opacity: .85 }}>{uniqueSectionCards.neutral?.length || 0}枚</div>
+                <div style={{ fontWeight: 900, fontSize: 18, color: '#374151' }}>Neither</div>
+                <div style={{ fontSize: 12, fontWeight: 700, color: '#6b7280', opacity: .85 }}>{uniqueSectionCards.neutral?.length || 0} cards</div>
               </div>
               <div style={{ transform: expanded.neutral ? 'rotate(180deg)' : 'rotate(0deg)', transition: 'transform .25s', fontSize: 20, color: '#374151' }}>^</div>
             </div>
@@ -530,7 +530,7 @@ export default function ResultPage() {
               <div style={{ padding: '10px 14px 20px' }}>
                 <div style={{ display: 'flex', gap: 14, overflowX: 'auto', paddingBottom: 6 }}>
                   {(uniqueSectionCards.neutral?.length || 0) > 0 ? uniqueSectionCards.neutral!.map(renderCard) : (
-                    <div style={{ fontSize: 13, fontWeight: 600, color: '#6b7280' }}>カードなし</div>
+                    <div style={{ fontSize: 13, fontWeight: 600, color: '#6b7280' }}>No cards</div>
                   )}
                 </div>
               </div>
@@ -544,8 +544,8 @@ export default function ResultPage() {
               style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 18px', cursor: 'pointer' }}
             >
               <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                <div style={{ fontWeight: 900, fontSize: 18, color: '#9a3412' }}>議論中（VS）</div>
-                <div style={{ fontSize: 12, fontWeight: 700, color: '#c2410c', opacity: .9 }}>{uniqueSectionCards.vs?.length || 0}枚</div>
+                <div style={{ fontWeight: 900, fontSize: 18, color: '#9a3412' }}>In discussion (VS)</div>
+                <div style={{ fontSize: 12, fontWeight: 700, color: '#c2410c', opacity: .9 }}>{uniqueSectionCards.vs?.length || 0} cards</div>
               </div>
               <div style={{ transform: expanded.vs ? 'rotate(180deg)' : 'rotate(0deg)', transition: 'transform .25s', fontSize: 20, color: '#9a3412' }}>^</div>
             </div>
@@ -553,7 +553,7 @@ export default function ResultPage() {
               <div style={{ padding: '10px 14px 20px' }}>
                 <div style={{ display: 'flex', gap: 14, overflowX: 'auto', paddingBottom: 6 }}>
                   {(uniqueSectionCards.vs?.length || 0) > 0 ? uniqueSectionCards.vs!.map(renderCard) : (
-                    <div style={{ fontSize: 13, fontWeight: 600, color: '#c2410c' }}>カードなし</div>
+                    <div style={{ fontSize: 13, fontWeight: 600, color: '#c2410c' }}>No cards</div>
                   )}
                 </div>
               </div>
@@ -566,11 +566,11 @@ export default function ResultPage() {
         const user = participantStats.find(p => p.userId === activeUserInfo);
         if (!user) return null;
         const catOrder: Array<{key: keyof typeof user.counts; label: string}> = [
-          { key: 'veryWant', label: '特に行きたい' },
-          { key: 'want', label: '行きたい' },
-          { key: 'neutral', label: 'どちらでもいい' },
-          { key: 'dont', label: '行きたくない' },
-          { key: 'veryDont', label: '特に行きたくない' },
+          { key: 'veryWant', label: 'Love it' },
+          { key: 'want', label: 'Like' },
+          { key: 'neutral', label: 'Neither' },
+          { key: 'dont', label: "Don't like" },
+          { key: 'veryDont', label: "Hate it" },
         ];
         const getList = (k: keyof typeof user.counts) => {
           const sel = selections.find(s => s.userId === user.userId);
@@ -580,8 +580,8 @@ export default function ResultPage() {
           <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.45)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 100 }} onClick={closeUserInfoModal}>
             <div style={{ width: 420, background: '#fff', borderRadius: 12, padding: 16, boxShadow: '0 20px 60px rgba(0,0,0,0.25)' }} onClick={e=>e.stopPropagation()}>
               <div style={{ fontWeight: 900, fontSize: 18, marginBottom: 8 }}>{user.userName}</div>
-              <div style={{ color: '#374151', marginBottom: 10 }}>プラン名：<strong style={{ color: '#2563eb' }}>
-                {(user.planName && user.planName !== 'プラン名未設定') ? user.planName : '—'}
+              <div style={{ color: '#374151', marginBottom: 10 }}>Plan name: <strong style={{ color: '#2563eb' }}>
+                {(user.planName && user.planName !== 'Plan name not set') ? user.planName : '—'}
               </strong></div>
               <div style={{ display: 'grid', gap: 8 }}>
                 {catOrder.map(({key,label}) => {
@@ -604,7 +604,7 @@ export default function ResultPage() {
                 })}
               </div>
               <div style={{ textAlign: 'right', marginTop: 12 }}>
-                <button onClick={closeUserInfoModal} style={{ padding: '8px 12px', border: '1px solid #e5e7eb', borderRadius: 8, background: '#fff', fontWeight: 700 }}>閉じる</button>
+                <button onClick={closeUserInfoModal} style={{ padding: '8px 12px', border: '1px solid #e5e7eb', borderRadius: 8, background: '#fff', fontWeight: 700 }}>Close</button>
               </div>
             </div>
           </div>
@@ -617,10 +617,10 @@ export default function ResultPage() {
           <div style={{ width: 'min(95vw, 1200px)', maxHeight: '90vh', background: '#fff', borderRadius: 16, overflow: 'hidden', boxShadow: '0 25px 80px rgba(0,0,0,0.35)' }} onClick={e=>e.stopPropagation()}>
             <div style={{ padding: '24px 28px', borderBottom: '1px solid #e2e8f0', display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: 'linear-gradient(135deg, #f0f9ff, #f8fafc)' }}>
               <div>
-                <div style={{ fontWeight: 900, fontSize: 24, color: '#0f172a', marginBottom: 4 }}>📋 全カード一覧</div>
-                <div style={{ fontSize: 13, color: '#64748b' }}>全{allCardsWithFinalCategory.length}枚のカード、最終決定カテゴリと選択状況</div>
+                <div style={{ fontWeight: 900, fontSize: 24, color: '#0f172a', marginBottom: 4 }}>📋 All cards</div>
+                <div style={{ fontSize: 13, color: '#64748b' }}>All {allCardsWithFinalCategory.length} cards — final categories and selections</div>
               </div>
-              <button onClick={() => setAllCardsModalOpen(false)} style={{ padding: '8px 16px', border: '1px solid #e5e7eb', borderRadius: 8, background: '#fff', fontWeight: 700, color: '#374151', cursor: 'pointer' }}>閉じる</button>
+              <button onClick={() => setAllCardsModalOpen(false)} style={{ padding: '8px 16px', border: '1px solid #e5e7eb', borderRadius: 8, background: '#fff', fontWeight: 700, color: '#374151', cursor: 'pointer' }}>Close</button>
             </div>
             <div style={{ padding: 20, overflowY: 'auto', maxHeight: 'calc(90vh - 80px)' }}>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))', gap: 12 }}>
@@ -653,13 +653,13 @@ export default function ResultPage() {
                                 </div>
                                 {showReason && (
                                   <div style={{ fontSize: 10, color: '#475569', lineHeight: 1.3 }}>
-                                    理由: {u.reason || '（なし）'}
+                                    Reason: {u.reason || '(none)'}
                                   </div>
                                 )}
                               </div>
                             );
                           }) : (
-                            <div style={{ fontSize: 12, color: '#94a3b8', fontStyle: 'italic' }}>誰も選択していません</div>
+                            <div style={{ fontSize: 12, color: '#94a3b8', fontStyle: 'italic' }}>No one selected this.</div>
                           )}
                         </div>
                       </div>
@@ -696,7 +696,7 @@ export default function ResultPage() {
               }}>
                 <div>
                   <div style={{ fontWeight: 900, fontSize: 18, color: categoryStyle.text }}>{user.userName} - {categoryName}</div>
-                  <div style={{ fontSize: 14, color: categoryStyle.text, opacity: 0.8 }}>{categoryList.length}枚のカード</div>
+                  <div style={{ fontSize: 14, color: categoryStyle.text, opacity: 0.8 }}>{categoryList.length} cards</div>
                 </div>
                 <button 
                   onClick={() => setCategoryDetailModal(null)} 
@@ -709,7 +709,7 @@ export default function ResultPage() {
                     color: categoryStyle.text
                   }}
                 >
-                  閉じる
+                  Close
                 </button>
               </div>
               <div style={{ padding: 20, overflowY: 'auto', maxHeight: 'calc(90vh - 100px)' }}>
@@ -809,7 +809,7 @@ export default function ResultPage() {
                     color: '#6b7280',
                     fontSize: 16 
                   }}>
-                    このカテゴリにはカードがありません
+                    No cards in this category.
                   </div>
                 )}
               </div>
@@ -847,7 +847,7 @@ export default function ResultPage() {
                             const text = parsed.text || '';
                             if (!emoji && !text) return (
                               <div style={{ fontSize: 12, color: '#94a3b8', fontWeight: 600, lineHeight: 1.4 }}>
-                                （理由なし）
+                                (No reason)
                               </div>
                             );
                             return (
@@ -861,7 +861,7 @@ export default function ResultPage() {
                             );
                           })() : (
                             <div style={{ fontSize: 12, color: '#94a3b8', fontWeight: 600, lineHeight: 1.4 }}>
-                              （理由なし / 特に系以外）
+                              (No reason / not a Love it or Hate it category)
                             </div>
                           )}
                         </div>
@@ -871,7 +871,7 @@ export default function ResultPage() {
                 </div>
               </div>
               <div style={{ padding: 16, display: 'flex', justifyContent: 'flex-end' }}>
-                <button onClick={() => setCardModal(null)} style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: 10, padding: '10px 16px', fontWeight: 700, color: '#334155', cursor: 'pointer' }}>閉じる</button>
+                <button onClick={() => setCardModal(null)} style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: 10, padding: '10px 16px', fontWeight: 700, color: '#334155', cursor: 'pointer' }}>Close</button>
               </div>
             </div>
           </div>
@@ -964,7 +964,7 @@ export default function ResultPage() {
                   >
                     <img
                       src={`/pngs/back/USJ_${expandedCard.id.replace('card', '')}_back-1.png`}
-                      alt={`${info?.title} 裏面`}
+                      alt={`${info?.title} (Back)`}
                       style={{ width: '100%', height: '100%', objectFit: 'contain' }}
                     />
                   </div>
@@ -1006,7 +1006,7 @@ export default function ResultPage() {
                   {info?.title}
                 </div>
                 <div style={{ fontSize: 14, color: '#6b7280', marginTop: 4 }}>
-                  クリックで回転
+                  Click to flip
                 </div>
               </div>
               
@@ -1024,7 +1024,7 @@ export default function ResultPage() {
                   cursor: 'pointer',
                 }}
               >
-                閉じる
+                Close
               </button>
             </div>
           </div>

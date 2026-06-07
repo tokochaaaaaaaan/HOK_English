@@ -14,10 +14,10 @@ export default function SecondPage() {
   const [minStops, setMinStops] = useState<number | null>(null);
   const [startPhase, setStartPhase] = useState<"solo" | "discussion">("solo");
 
-  // ブラウザの戻るボタンを無効化
+  // Disable browser back button
   usePreventBack();
 
-  // ルームから minStops と startPhase を取得
+  // Fetch minStops and startPhase from the room
   useEffect(() => {
     if (!roomId || typeof roomId !== 'string') return;
     (async () => {
@@ -30,7 +30,7 @@ export default function SecondPage() {
     })();
   }, [roomId]);
 
-  // 「開始する」ボタン - startPhaseに応じて遷移先を決定
+  // Start button - route based on startPhase
   const handleStart = () => {
     if (startPhase === "discussion") {
       router.push(`/room/${roomId}/discussion`);
@@ -42,10 +42,10 @@ export default function SecondPage() {
   return (
     <div className={styles.fullscreenOverlay}>
       <div className={styles.overlayText}>
-        今回の旅行では最低でも{minStops ?? "..."}ヶ所周遊します
+        This trip will include at least {minStops ?? "..."} stops.
       </div>
       <button className={styles.startBtn} onClick={handleStart}>
-        開始する
+        Start
       </button>
     </div>
   );

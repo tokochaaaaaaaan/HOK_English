@@ -7,19 +7,19 @@ export type ReasonIcon = {
 };
 
 export const reasonIcons: ReasonIcon[] = [
-  { key: "gourmet",    emoji: "🍴", fullText: "ご当地グルメ", src: "/emoji/gourmet.svg", synonyms: ["食事", "食"] },
-  { key: "photo",      emoji: "📷", fullText: "写真映え",     src: "/emoji/photo.svg",   synonyms: ["写"] },
-  { key: "thrill",     emoji: "🎢", fullText: "スリル",       src: "/emoji/thrill.svg",  synonyms: ["激"] },
-  { key: "experience", emoji: "🏃", fullText: "体験",         src: "/emoji/experience.svg", synonyms: ["体"] },
-  { key: "shopping",   emoji: "🛍", fullText: "買い物",       src: "/emoji/shopping.svg", synonyms: ["買"] },
-  { key: "design",     emoji: "🖼", fullText: "建築・デザイン", src: "/emoji/design.svg",   synonyms: ["建築"] },
-  { key: "scenery",    emoji: "🏞", fullText: "景色",         src: "/emoji/scenery.svg",  synonyms: ["景"] },
-  { key: "time",       emoji: "⏱", fullText: "時間",         src: "/emoji/time.svg",     synonyms: ["時"] },
-  { key: "cost",       emoji: "💰", fullText: "コスパ",       src: "/emoji/cost.svg",     synonyms: ["¥"] },
-  { key: "friends",    emoji: "🤝", fullText: "友達と一緒に", src: "/emoji/friends.svg",  synonyms: ["友"] },
-  { key: "family",     emoji: "👪", fullText: "家族向け",     src: "/emoji/family.svg",   synonyms: ["家"] },
-  { key: "relax",      emoji: "🧘", fullText: "リラックス",   src: "/emoji/relax.svg",    synonyms: ["休"] },
-  { key: "other",      emoji: "❗", fullText: "その他",       src: "/emoji/other.svg",    synonyms: ["他"] },
+  { key: "gourmet",    emoji: "🍴", fullText: "Local food",          src: "/emoji/gourmet.svg", synonyms: ["ご当地グルメ", "食事", "食"] },
+  { key: "photo",      emoji: "📷", fullText: "Photo spot",          src: "/emoji/photo.svg",   synonyms: ["写真映え", "写"] },
+  { key: "thrill",     emoji: "🎢", fullText: "Thrill",              src: "/emoji/thrill.svg",  synonyms: ["スリル", "激"] },
+  { key: "experience", emoji: "🏃", fullText: "Experience",          src: "/emoji/experience.svg", synonyms: ["体験", "体"] },
+  { key: "shopping",   emoji: "🛍", fullText: "Shopping",            src: "/emoji/shopping.svg", synonyms: ["買い物", "買"] },
+  { key: "design",     emoji: "🖼", fullText: "Design & architecture", src: "/emoji/design.svg",   synonyms: ["建築・デザイン", "建築"] },
+  { key: "scenery",    emoji: "🏞", fullText: "Scenery",             src: "/emoji/scenery.svg",  synonyms: ["景色", "景"] },
+  { key: "time",       emoji: "⏱", fullText: "Time",                src: "/emoji/time.svg",     synonyms: ["時間", "時"] },
+  { key: "cost",       emoji: "💰", fullText: "Value for money",     src: "/emoji/cost.svg",     synonyms: ["コスパ", "¥"] },
+  { key: "friends",    emoji: "🤝", fullText: "With friends",        src: "/emoji/friends.svg",  synonyms: ["友達と一緒に", "友"] },
+  { key: "family",     emoji: "👪", fullText: "Family-friendly",     src: "/emoji/family.svg",   synonyms: ["家族向け", "家"] },
+  { key: "relax",      emoji: "🧘", fullText: "Relax",               src: "/emoji/relax.svg",    synonyms: ["リラックス", "休"] },
+  { key: "other",      emoji: "❗", fullText: "Other",               src: "/emoji/other.svg",    synonyms: ["その他", "他"] },
 ];
 
 export const findIconByLabel = (labelRaw: string | undefined): ReasonIcon | undefined => {
@@ -33,11 +33,11 @@ export const findIconByLabel = (labelRaw: string | undefined): ReasonIcon | unde
   return icon;
 };
 
-// 理由文字列から非言語アイコンと自由記述テキストを抽出
-// 例: "建築・デザイン:美術館の外観が好き" → emoji: 🖼, text: 美術館の外観が好き
-//     "建築・デザイン" → emoji: 🖼, text: ""（ラベルは表示しない）
-//     "写真映え:インスタに上げたい" → emoji: 📷, text: インスタに上げたい
-//     "自由記述のみ" → emoji: undefined, text: 自由記述のみ
+// Parse a reason string into an emoji (if known) and a free-form text.
+// e.g. "Design & architecture:I like the museum facade" -> emoji: 🖼, text: I like the museum facade
+//      "Design & architecture" -> emoji: 🖼, text: "" (do not show the label itself)
+//      "Photo spot:Want to post on Instagram" -> emoji: 📷, text: Want to post on Instagram
+//      "Custom reason only" -> emoji: undefined, text: Custom reason only
 export const parseReason = (reasonRaw: string | undefined): { emoji?: string; text?: string } => {
   const result: { emoji?: string; text?: string } = {};
   const reason = (reasonRaw || "").trim();
@@ -49,20 +49,20 @@ export const parseReason = (reasonRaw: string | undefined): { emoji?: string; te
     const customPart = reason.substring(colonIndex + 1).trim();
     const icon = findIconByLabel(iconPart);
     if (icon) result.emoji = icon.emoji;
-    // ラベルは表示しない。自由記述のみ表示
+    // Do not display the label itself; display only the free-form part.
     result.text = customPart || "";
     return result;
   }
 
-  // コロン無し：ラベルだけ or 自由記述だけ
+  // No colon: label-only or free-form-only
   const iconOnly = findIconByLabel(reason);
   if (iconOnly) {
     result.emoji = iconOnly.emoji;
-    result.text = ""; // ラベル文字は表示しない
+    result.text = ""; // Do not display the label text
     return result;
   }
 
-  // 既知ラベルでなければ自由記述としてそのまま表示
+  // Otherwise treat it as free-form text
   result.text = reason;
   return result;
 };
